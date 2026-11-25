@@ -1,0 +1,393 @@
+import React, { useState } from 'react';
+import { AlertCircle, CheckCircle2, CreditCard, FileText, Plus, QrCode, XCircle } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { usePms } from '../store/PmsContext';
+import { calculateReservationTotals, formatMoney } from '../utils/currency';
+
+export const ReservationsModule: React.FC = () => {
+  const { state, createReservation, updateReservationStatus, resolveReservationClaim } = usePms();
+
+  const [productId, setProductId] = useState(state.products[0]?.id ?? '');
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPhone, setClientPhone] = useState('+229 ');
+  const [segment, setSegment] = useState<'adult' | 'child' | 'group' | 'resident'>('adult');
+  const [date, setDate] = useState(state.clock.date);
+  const [timeSlot, setTimeSlot] = useState('09:00');
+  const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
+  const [promoCode, setPromoCode] = useState('');
+  const [specialRequests, setSpecialRequests] = useState('');
+  const [voucherModalRef, setVoucherModalRef] = useState<string | null>(null);
+
+  const selectedProduct = state.products.find((p) => p.id === productId) ?? state.products[0];
+  const matchedPromo = state.promoCodes.find(
+    (p) => p.active && p.code === promoCode.trim().toUpperCase() && adults + children >= p.minParticipants
+  );
+
+  const totals = selectedProduct
+    ? calculateReservationTotals({
+        product: selectedProduct,
+        season: state.clock.season,
+        adults,
+        children,
+        segment,
+        promoDiscountPct: matchedPromo?.discountPct ?? 0,
+        taxRate: state.organization.taxRate,
+      })
+    : { subtotalEur: 0, taxEur: 0, totalEur: 0 };
+
+  const remainingSeats = selectedProduct ? selectedProduct.capacity - selectedProduct.bookedCount : 0;
+  const willWaitlist = adults + children > remainingSeats;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedProduct || !clientName.trim()) return;
+    createReservation({
+      productId: selectedProduct.id,
+      productName: selectedProduct.name,
+      clientName: clientName.trim(),
+      clientEmail: clientEmail.trim() || 'client@example.com',
+      clientPhone: clientPhone.trim(),
+      clientSegment: segment,
+      date,
+      timeSlot,
+      adults,
+      children,
+      promoCode: matchedPromo?.code,
+      specialRequests: specialRequests.trim() || undefined,
+      claimStatus: 'none',
+      subtotalEur: totals.subtotalEur,
+      taxEur: totals.taxEur,
+      totalEur: totals.totalEur,
+    });
+    setClientName('');
+    setClientEmail('');
+    setSpecialRequests('');
+  };
+
+  const voucherRes = state.reservations.find((r) => r.reference === voucherModalRef);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">2. Réservations & Relation Client</h1>
+        <p className="text-sm text-slate-500">
+          Prise de réservation guichet/en ligne, gestion des capacités, listes d’attente, vouchers et réclamations.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        {/* New Booking Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="xl:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4 h-fit"
+        >
+          <h2 className="font-bold text-slate-900 flex items-center gap-2">
+            <Plus className="h-4 w-4 text-[#0F4C5C]" /> Nouvelle réservation / Devis
+          </h2>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Produit touristique</label>
+            <select
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            >
+              {state.products
+                .filter((p) => p.active)
+                .map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.code} — {p.name} ({p.capacity - p.bookedCount} pl. dispo)
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          {willWaitlist && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+              <AlertCircle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                Capacité insuffisante ({remainingSeats} places restantes). Ce dossier sera placé en{' '}
+                <strong>Liste d’attente</strong>.
+              </span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Nom du client / groupe</label>
+              <input
+                value={clientName}
+                onChange={(e) => setClientName(e.target.value)}
+                placeholder="Ex: Mme Kouassi"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Segment tarifaire</label>
+              <select
+                value={segment}
+                onChange={(e) => setSegment(e.target.value as typeof segment)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value="adult">Adulte Standard</option>
+                <option value="resident">Résident (-{selectedProduct?.residentDiscountPct ?? 25}%)</option>
+                <option value="group">Groupe (-{selectedProduct?.groupDiscountPct ?? 15}%)</option>
+                <option value="child">Enfant / Scolaire</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+              <input
+                type="email"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                placeholder="client@email.com"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Téléphone</label>
+              <input
+                value={clientPhone}
+                onChange={(e) => setClientPhone(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2">
+            <div className="col-span-2">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Date</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Adultes</label>
+              <input
+                type="number"
+                min={0}
+                value={adults}
+                onChange={(e) => setAdults(Number(e.target.value))}
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Enfants</label>
+              <input
+                type="number"
+                min={0}
+                value={children}
+                onChange={(e) => setChildren(Number(e.target.value))}
+                className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Créneau horaire</label>
+              <select
+                value={timeSlot}
+                onChange={(e) => setTimeSlot(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value="08:00">08:00</option>
+                <option value="09:00">09:00</option>
+                <option value="10:30">10:30</option>
+                <option value="14:00">14:00</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Code promo</label>
+              <input
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                placeholder="Ex: GROUPE15"
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono uppercase"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Demandes spéciales</label>
+            <input
+              value={specialRequests}
+              onChange={(e) => setSpecialRequests(e.target.value)}
+              placeholder="Guide anglophone, régime alimentaire, PMR..."
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="rounded-xl bg-slate-50 p-3.5 text-xs space-y-1 border border-slate-200">
+            <div className="flex justify-between text-slate-600">
+              <span>Sous-total HT :</span>
+              <span className="font-semibold">{formatMoney(totals.subtotalEur, state.currencyDisplay)}</span>
+            </div>
+            <div className="flex justify-between text-slate-600">
+              <span>TVA ({Math.round(state.organization.taxRate * 100)}%) :</span>
+              <span>{formatMoney(totals.taxEur, state.currencyDisplay)}</span>
+            </div>
+            <div className="flex justify-between text-sm font-bold text-[#0F4C5C] pt-1 border-t border-slate-200">
+              <span>Total TTC :</span>
+              <span>{formatMoney(totals.totalEur, state.currencyDisplay)}</span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-[#0F4C5C] py-2.5 text-sm font-semibold text-white hover:bg-[#0b3a47]"
+          >
+            {willWaitlist ? 'Enregistrer en Liste d’attente' : 'Créer la réservation'}
+          </button>
+        </form>
+
+        {/* Reservations List */}
+        <div className="xl:col-span-7 space-y-3">
+          {state.reservations.map((r) => (
+            <div key={r.id} className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs font-bold text-[#0F4C5C]">{r.reference}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                        r.status === 'paid'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : r.status === 'confirmed'
+                            ? 'bg-teal-100 text-teal-800'
+                            : r.status === 'waitlist'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-800'
+                      }`}
+                    >
+                      {r.status}
+                    </span>
+                    {r.isAnglophone && (
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                        EN Client
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="mt-1 font-bold text-slate-900">{r.clientName}</h3>
+                  <div className="text-xs text-slate-500">
+                    {r.productName} · {r.date} à {r.timeSlot} · {r.adults} ad. + {r.children} enf. ({r.clientSegment})
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-extrabold text-slate-900">
+                    {formatMoney(r.totalEur, state.currencyDisplay)}
+                  </div>
+                  {r.voucherCode && <div className="font-mono text-[11px] text-emerald-700">{r.voucherCode}</div>}
+                </div>
+              </div>
+
+              {r.specialRequests && (
+                <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <strong>Note client :</strong> {r.specialRequests}
+                </div>
+              )}
+
+              {r.claimStatus === 'open' && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  <span>
+                    <strong>Réclamation ouverte :</strong> {r.claimNote}
+                  </span>
+                  <button
+                    onClick={() => resolveReservationClaim(r.id)}
+                    className="rounded-lg bg-amber-600 px-2.5 py-1 font-semibold text-white hover:bg-amber-700"
+                  >
+                    Résoudre
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                {r.status !== 'paid' && r.status !== 'cancelled' && r.status !== 'refunded' && (
+                  <button
+                    onClick={() => updateReservationStatus(r.id, 'paid')}
+                    className="flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <CreditCard className="h-3.5 w-3.5" /> Encaisser & Émettre Voucher
+                  </button>
+                )}
+                {r.voucherCode && (
+                  <button
+                    onClick={() => setVoucherModalRef(r.reference)}
+                    className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    <QrCode className="h-3.5 w-3.5" /> Voir Voucher
+                  </button>
+                )}
+                {r.status === 'paid' && (
+                  <button
+                    onClick={() => updateReservationStatus(r.id, 'refunded')}
+                    className="flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Rembourser
+                  </button>
+                )}
+                {r.status === 'waitlist' && (
+                  <button
+                    onClick={() => updateReservationStatus(r.id, 'confirmed')}
+                    className="flex items-center gap-1 rounded-lg border border-teal-200 px-3 py-1.5 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Confirmer place
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Electronic Voucher Modal */}
+      {voucherRes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2 font-bold text-[#0F4C5C]">
+                <FileText className="h-5 w-5" /> Voucher Électronique
+              </div>
+              <button
+                onClick={() => setVoucherModalRef(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="flex justify-between items-center">
+              <div className="space-y-1 text-sm">
+                <div className="font-mono text-xs font-bold text-slate-400">{voucherRes.voucherCode}</div>
+                <div className="font-bold text-slate-900">{voucherRes.clientName}</div>
+                <div className="text-xs text-slate-600">{voucherRes.productName}</div>
+                <div className="text-xs text-slate-600">
+                  {voucherRes.date} · {voucherRes.timeSlot} · {voucherRes.adults + voucherRes.children} pax
+                </div>
+                <div className="text-xs font-bold text-emerald-700 pt-1">
+                  Payé : {formatMoney(voucherRes.totalEur, state.currencyDisplay)}
+                </div>
+              </div>
+              <QRCodeSVG value={`${voucherRes.reference}|${voucherRes.voucherCode}`} size={92} />
+            </div>
+            <button
+              onClick={() => window.print()}
+              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
+            >
+              Imprimer / Sauvegarder PDF
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

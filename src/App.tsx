@@ -1,0 +1,51 @@
+import React from 'react';
+import { CatalogModule } from './components/CatalogModule';
+import { CircuitsModule } from './components/CircuitsModule';
+import { CurriculumModule } from './components/CurriculumModule';
+import { DashboardView } from './components/DashboardView';
+import { GdsModule } from './components/GdsModule';
+import { Layout } from './components/Layout';
+import { ReportsModule } from './components/ReportsModule';
+import { ReservationsModule } from './components/ReservationsModule';
+import { TicketingModule } from './components/TicketingModule';
+import { TourismInfoModule } from './components/TourismInfoModule';
+import { PmsProvider, usePms } from './store/PmsContext';
+
+const ModuleRouter: React.FC = () => {
+  const { state } = usePms();
+
+  switch (state.activeModule) {
+    case 'dashboard':
+      return <DashboardView />;
+    case 'catalog':
+      return <CatalogModule />;
+    case 'reservations':
+      return <ReservationsModule />;
+    case 'circuits':
+      return <CircuitsModule />;
+    case 'tourism_info':
+      return <TourismInfoModule />;
+    case 'ticketing':
+      return <TicketingModule />;
+    case 'gds':
+      return <GdsModule />;
+    case 'reports':
+      return <ReportsModule />;
+    case 'curriculum':
+      return <CurriculumModule />;
+    default:
+      return <DashboardView />;
+  }
+};
+
+export function App() {
+  return (
+    <PmsProvider>
+      <Layout>
+        <ModuleRouter />
+      </Layout>
+    </PmsProvider>
+  );
+}
+
+export default App;
