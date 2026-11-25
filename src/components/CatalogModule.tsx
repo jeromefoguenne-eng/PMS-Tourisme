@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Building2, Plus, Tag, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Building2, Plus, Receipt, Tag, ToggleLeft, ToggleRight } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
-import type { OrganizationType, ProductCategory } from '../types/pms';
+import type { BillingSettings, OrganizationType, ProductCategory } from '../types/pms';
 import { calculateProductUnitPriceEur, formatMoney } from '../utils/currency';
 
 export const CatalogModule: React.FC = () => {
   const { state, updateOrganization, addProduct, toggleProductActive, addPromoCode } = usePms();
-  const [tab, setTab] = useState<'products' | 'org' | 'promos'>('products');
+  const [tab, setTab] = useState<'products' | 'promos' | 'org' | 'billing'>('products');
 
   // New Product form
   const [showAddProd, setShowAddProd] = useState(false);
@@ -87,7 +87,13 @@ export const CatalogModule: React.FC = () => {
             onClick={() => setTab('org')}
             className={`rounded-lg px-3 py-1.5 ${tab === 'org' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
           >
-            Organisation & Taxes
+            Organisation
+          </button>
+          <button
+            onClick={() => setTab('billing')}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'billing' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+          >
+            Facturation Modulaire
           </button>
         </div>
       </div>
@@ -380,6 +386,224 @@ export const CatalogModule: React.FC = () => {
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'billing' && (
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs space-y-6">
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 className="font-bold text-slate-900 flex items-center gap-2">
+                <Receipt className="h-5 w-5 text-[#0F4C5C]" /> Facturation Modulaire & Règles Fiscales
+              </h3>
+              <p className="text-xs text-slate-500">
+                Personnalisez la numérotation, les taxes (TVA, taxe de séjour, frais de service), acomptes et moyens de paiement.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Raison sociale (Facture)</label>
+              <input
+                value={state.organization.billing.legalName}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, legalName: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">N° IFU / TVA / SIRET</label>
+              <input
+                value={state.organization.billing.taxId}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, taxId: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Adresse facturation</label>
+              <input
+                value={state.organization.billing.address}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, address: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Préfixe facture</label>
+              <input
+                value={state.organization.billing.invoicePrefix}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, invoicePrefix: e.target.value },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Prochain N° facture</label>
+              <input
+                type="number"
+                min={1}
+                value={state.organization.billing.nextInvoiceNumber}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, nextInvoiceNumber: Number(e.target.value) },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Délai de paiement</label>
+              <select
+                value={state.organization.billing.paymentTermDays}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: {
+                      ...state.organization.billing,
+                      paymentTermDays: Number(e.target.value) as BillingSettings['paymentTermDays'],
+                    },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              >
+                <option value={0}>Comptant (à réception)</option>
+                <option value={15}>15 jours net</option>
+                <option value={30}>30 jours net</option>
+                <option value={45}>45 jours fin de mois</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">TVA (%) — Standard 18%</label>
+              <input
+                type="number"
+                min={0}
+                max={30}
+                value={Math.round(state.organization.taxRate * 100)}
+                onChange={(e) =>
+                  updateOrganization({ ...state.organization, taxRate: Number(e.target.value) / 100 })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Taxe de séjour / nuit / adulte (€)</label>
+              <input
+                type="number"
+                step="0.5"
+                min={0}
+                value={state.organization.billing.touristTaxPerNightEur}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, touristTaxPerNightEur: Number(e.target.value) },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Frais de service / dossier (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={20}
+                value={state.organization.billing.serviceFeePct}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, serviceFeePct: Number(e.target.value) },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Acompte par défaut (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={state.organization.billing.defaultDepositPct}
+                onChange={(e) =>
+                  updateOrganization({
+                    ...state.organization,
+                    billing: { ...state.organization.billing, defaultDepositPct: Number(e.target.value) },
+                  })
+                }
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              />
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Moyens de paiement activés</label>
+              <div className="flex flex-wrap gap-3 pt-1">
+                {(
+                  [
+                    { id: 'cash', label: 'Espèces' },
+                    { id: 'card', label: 'Carte bancaire' },
+                    { id: 'mobile_money', label: 'Mobile Money (MTN/Moov)' },
+                    { id: 'bank_transfer', label: 'Virement bancaire' },
+                  ] as const
+                ).map((pm) => {
+                  const enabled = state.organization.billing.enabledPaymentMethods.includes(pm.id);
+                  return (
+                    <label key={pm.id} className="flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={enabled}
+                        onChange={() => {
+                          const list = enabled
+                            ? state.organization.billing.enabledPaymentMethods.filter((x) => x !== pm.id)
+                            : [...state.organization.billing.enabledPaymentMethods, pm.id];
+                          updateOrganization({
+                            ...state.organization,
+                            billing: { ...state.organization.billing, enabledPaymentMethods: list },
+                          });
+                        }}
+                      />
+                      {pm.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Mention légale / Pied de facture</label>
+            <input
+              value={state.organization.billing.footerNote}
+              onChange={(e) =>
+                updateOrganization({
+                  ...state.organization,
+                  billing: { ...state.organization.billing, footerNote: e.target.value },
+                })
+              }
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+            />
           </div>
         </div>
       )}

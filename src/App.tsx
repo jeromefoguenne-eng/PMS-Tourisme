@@ -1,4 +1,6 @@
 import React from 'react';
+import { AdminPanelModule } from './components/AdminPanelModule';
+import { AuthModal } from './components/AuthModal';
 import { CatalogModule } from './components/CatalogModule';
 import { CircuitsModule } from './components/CircuitsModule';
 import { CurriculumModule } from './components/CurriculumModule';
@@ -33,6 +35,8 @@ const ModuleRouter: React.FC = () => {
       return <ReportsModule />;
     case 'curriculum':
       return <CurriculumModule />;
+    case 'admin_panel':
+      return <AdminPanelModule />;
     default:
       return <DashboardView />;
   }
@@ -44,6 +48,7 @@ export function App() {
       <Layout>
         <ModuleRouter />
       </Layout>
+      <AuthModal />
     </PmsProvider>
   );
 }

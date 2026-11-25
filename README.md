@@ -1,6 +1,12 @@
-# PMS-T — Simulateur Pédagogique de Management Touristique et des Loisirs
+# OpenTourismPMS — PMS Open Source & Simulateur Pédagogique Tourisme
 
-Application web pédagogique autonome (hébergée gratuitement sur **GitHub Pages**) conçue dans le cadre de la collaboration académique **HECh / Partenaires Bénin (Projet LabDra 2025–2026)** pour former les étudiants en Tourisme & Hôtellerie à l'utilisation d'un PMS (*Property & Tourism Management System*).
+Application web **open-source** et autonome (hébergée gratuitement sur **GitHub Pages**) permettant à la fois aux **étudiants en Tourisme & Hôtellerie** (collaboration **HECh / Partenaires Bénin 2025–2026**) de se former sur un PMS complet, et aux **petites entreprises touristiques** (hôtels, écolodges, agences réceptives, parcs) de créer gratuitement leur espace en ligne.
+
+## Nouveautés OpenTourismPMS
+- **Espace Membre & Persistance Isolée** : Chaque entreprise inscrite dispose de son propre espace sauvegardé (catalogue, chambres, réservations, facturation).
+- **Charte d’Utilisation & Partage des Statistiques** : Acceptation obligatoire à l’inscription autorisant le partage des statistiques d’activité (chambres réservées, CA, ventes, modules utilisés) avec le propriétaire du site.
+- **Facturation Modulaire** : Préfixe de facture, numérotation auto, TVA configurable, taxe de séjour par nuitée, frais de service, acomptes, délais de paiement, moyens de paiement et mentions légales.
+- **Espace Admin & Statistiques Globales** : Gestion des membres (activer/suspendre/supprimer), télémétrie d’usage par entreprise et export CSV.
 
 ## Fonctionnalités principales
 

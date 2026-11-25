@@ -13,7 +13,8 @@ export type ModuleId =
   | 'ticketing'
   | 'gds'
   | 'reports'
-  | 'curriculum';
+  | 'curriculum'
+  | 'admin_panel';
 
 export interface SimulatedClock {
   date: string; // YYYY-MM-DD
@@ -22,6 +23,23 @@ export interface SimulatedClock {
 }
 
 export type OrganizationType = 'agency' | 'park' | 'museum' | 'resort' | 'cruise';
+
+export interface BillingSettings {
+  invoicePrefix: string;
+  nextInvoiceNumber: number;
+  legalName: string;
+  taxId: string;
+  address: string;
+  email: string;
+  phone: string;
+  defaultDepositPct: number;
+  paymentTermDays: 0 | 15 | 30 | 45;
+  touristTaxPerNightEur: number;
+  serviceFeePct: number;
+  enabledPaymentMethods: ('cash' | 'card' | 'mobile_money' | 'bank_transfer')[];
+  autoIssueInvoiceOnPay: boolean;
+  footerNote: string;
+}
 
 export interface Organization {
   id: string;
@@ -33,6 +51,34 @@ export interface Organization {
   taxRate: number; // e.g. 0.18 (18% TVA)
   agencyCommissionRate: number; // e.g. 0.12 (12%)
   cohort: string;
+  billing: BillingSettings;
+}
+
+export interface MemberAccount {
+  id: string;
+  email: string;
+  password: string;
+  ownerName: string;
+  companyName: string;
+  companyType: OrganizationType;
+  country: string;
+  role: 'member' | 'admin';
+  status: 'active' | 'suspended';
+  charterAccepted: boolean;
+  charterAcceptedAt: string;
+  createdAt: string;
+  lastActiveAt: string;
+}
+
+export interface MemberUsageStats {
+  memberId: string;
+  roomsBookedCount: number;
+  itemsSoldCount: number;
+  totalRevenueEur: number;
+  reservationsCount: number;
+  ticketsCount: number;
+  pnrsCount: number;
+  moduleUsageCounts: Record<string, number>;
 }
 
 export type ProductCategory = 'visit' | 'activity' | 'circuit' | 'package' | 'accommodation' | 'transport';
@@ -80,15 +126,19 @@ export interface Reservation {
   timeSlot: string;
   adults: number;
   children: number;
+  nights?: number;
   promoCode?: string;
   specialRequests?: string;
   claimNote?: string;
   claimStatus?: 'none' | 'open' | 'resolved';
   subtotalEur: number;
   taxEur: number;
+  touristTaxEur?: number;
+  serviceFeeEur?: number;
   totalEur: number;
   status: ReservationStatus;
   voucherCode?: string;
+  invoiceNumber?: string;
   createdAt: string;
 }
 

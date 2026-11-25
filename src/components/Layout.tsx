@@ -12,9 +12,11 @@ import {
   Menu,
   RotateCcw,
   Settings,
+  ShieldCheck,
   Sliders,
   Terminal,
   Ticket,
+  UserCircle2,
   Users,
   X,
 } from 'lucide-react';
@@ -32,11 +34,14 @@ const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'gds', icon: Terminal },
   { id: 'reports', icon: BarChart3 },
   { id: 'curriculum', icon: GraduationCap },
+  { id: 'admin_panel', icon: ShieldCheck },
 ];
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     state,
+    currentMember,
+    setAuthModalOpen,
     setRole,
     setMode,
     setLanguage,
@@ -140,10 +145,20 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         })}
       </nav>
 
-      {/* Footer info */}
-      <div className="px-4 py-3 border-t border-white/10 text-[11px] text-teal-200/80">
-        <div className="font-semibold text-white truncate">{state.organization.name}</div>
-        <div className="truncate">{state.organization.cohort}</div>
+      {/* Footer info + Member Account Switcher */}
+      <div className="px-4 py-3 border-t border-white/10 text-[11px] text-teal-200/80 space-y-2">
+        <button
+          onClick={() => setAuthModalOpen(true)}
+          className="flex w-full items-center gap-2 rounded-lg bg-white/10 px-2.5 py-2 text-left hover:bg-white/20 transition"
+        >
+          <UserCircle2 className="h-5 w-5 text-amber-400 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <div className="font-bold text-white truncate">{currentMember.companyName}</div>
+            <div className="text-[10px] text-teal-200 truncate">
+              {currentMember.ownerName} · Changer / S’inscrire
+            </div>
+          </div>
+        </button>
       </div>
     </div>
   );

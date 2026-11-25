@@ -27,8 +27,8 @@ export const translations: Record<
   }
 > = {
   fr: {
-    appTitle: 'PMS-T',
-    appSubtitle: 'Simulateur Tourisme',
+    appTitle: 'OpenTourismPMS',
+    appSubtitle: 'PMS Open Source & Éducatif',
     roles: { student: 'Étudiant', teacher: 'Enseignant', admin: 'Admin' },
     modes: {
       learning: 'Mode Apprentissage',
@@ -52,6 +52,7 @@ export const translations: Record<
       gds: '6. Terminal GDS (Amadeus)',
       reports: '7. Pilotage & Rapports',
       curriculum: 'Parcours (6 Niveaux)',
+      admin_panel: 'Espace Admin & Stats',
     },
     dashboard: {
       title: 'Tableau de bord opérationnel',
@@ -68,8 +69,8 @@ export const translations: Record<
     },
   },
   en: {
-    appTitle: 'PMS-T',
-    appSubtitle: 'Tourism Simulator',
+    appTitle: 'OpenTourismPMS',
+    appSubtitle: 'Open Source & Edu PMS',
     roles: { student: 'Student', teacher: 'Teacher', admin: 'Admin' },
     modes: {
       learning: 'Learning Mode',
@@ -93,6 +94,7 @@ export const translations: Record<
       gds: '6. GDS Terminal (Amadeus)',
       reports: '7. Analytics & Reports',
       curriculum: 'Curriculum (6 Levels)',
+      admin_panel: 'Admin & Global Stats',
     },
     dashboard: {
       title: 'Operational Dashboard',

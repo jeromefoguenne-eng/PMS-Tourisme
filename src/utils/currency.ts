@@ -36,22 +36,48 @@ export function calculateReservationTotals(params: {
   season: SeasonType;
   adults: number;
   children: number;
+  nights?: number;
   segment: 'adult' | 'child' | 'group' | 'resident';
   promoDiscountPct?: number;
   taxRate: number;
-}): { subtotalEur: number; taxEur: number; totalEur: number } {
-  const { product, season, adults, children, segment, promoDiscountPct = 0, taxRate } = params;
+  touristTaxPerNightEur?: number;
+  serviceFeePct?: number;
+}): {
+  subtotalEur: number;
+  taxEur: number;
+  touristTaxEur: number;
+  serviceFeeEur: number;
+  totalEur: number;
+} {
+  const {
+    product,
+    season,
+    adults,
+    children,
+    nights = 1,
+    segment,
+    promoDiscountPct = 0,
+    taxRate,
+    touristTaxPerNightEur = 0,
+    serviceFeePct = 0,
+  } = params;
   const adultSegment = segment === 'child' ? 'adult' : segment;
   const adultUnit = calculateProductUnitPriceEur(product, season, adultSegment);
   const childUnit = calculateProductUnitPriceEur(product, season, 'child');
 
-  const rawSubtotal = adults * adultUnit + children * childUnit;
+  const multiplier = product.category === 'accommodation' ? Math.max(1, nights) : 1;
+  const rawSubtotal = (adults * adultUnit + children * childUnit) * multiplier;
   const discountedSubtotal = rawSubtotal * (1 - promoDiscountPct / 100);
   const subtotalEur = Math.round(discountedSubtotal * 100) / 100;
   const taxEur = Math.round(subtotalEur * taxRate * 100) / 100;
-  const totalEur = Math.round((subtotalEur + taxEur) * 100) / 100;
+  const touristTaxEur =
+    product.category === 'accommodation'
+      ? Math.round(adults * multiplier * touristTaxPerNightEur * 100) / 100
+      : 0;
+  const serviceFeeEur = Math.round(subtotalEur * (serviceFeePct / 100) * 100) / 100;
+  const totalEur = Math.round((subtotalEur + taxEur + touristTaxEur + serviceFeeEur) * 100) / 100;
 
-  return { subtotalEur, taxEur, totalEur };
+  return { subtotalEur, taxEur, touristTaxEur, serviceFeeEur, totalEur };
 }
 
 export function calculateCircuitFinancials(circuit: Circuit): {

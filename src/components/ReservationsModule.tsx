@@ -16,11 +16,14 @@ export const ReservationsModule: React.FC = () => {
   const [timeSlot, setTimeSlot] = useState('09:00');
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
+  const [nights, setNights] = useState(2);
   const [promoCode, setPromoCode] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
   const [voucherModalRef, setVoucherModalRef] = useState<string | null>(null);
+  const [invoiceModalRef, setInvoiceModalRef] = useState<string | null>(null);
 
   const selectedProduct = state.products.find((p) => p.id === productId) ?? state.products[0];
+  const isAccommodation = selectedProduct?.category === 'accommodation';
   const matchedPromo = state.promoCodes.find(
     (p) => p.active && p.code === promoCode.trim().toUpperCase() && adults + children >= p.minParticipants
   );
@@ -31,11 +34,14 @@ export const ReservationsModule: React.FC = () => {
         season: state.clock.season,
         adults,
         children,
+        nights: isAccommodation ? nights : 1,
         segment,
         promoDiscountPct: matchedPromo?.discountPct ?? 0,
         taxRate: state.organization.taxRate,
+        touristTaxPerNightEur: state.organization.billing.touristTaxPerNightEur,
+        serviceFeePct: state.organization.billing.serviceFeePct,
       })
-    : { subtotalEur: 0, taxEur: 0, totalEur: 0 };
+    : { subtotalEur: 0, taxEur: 0, touristTaxEur: 0, serviceFeeEur: 0, totalEur: 0 };
 
   const remainingSeats = selectedProduct ? selectedProduct.capacity - selectedProduct.bookedCount : 0;
   const willWaitlist = adults + children > remainingSeats;
@@ -54,11 +60,14 @@ export const ReservationsModule: React.FC = () => {
       timeSlot,
       adults,
       children,
+      nights: isAccommodation ? nights : undefined,
       promoCode: matchedPromo?.code,
       specialRequests: specialRequests.trim() || undefined,
       claimStatus: 'none',
       subtotalEur: totals.subtotalEur,
       taxEur: totals.taxEur,
+      touristTaxEur: totals.touristTaxEur,
+      serviceFeeEur: totals.serviceFeeEur,
       totalEur: totals.totalEur,
     });
     setClientName('');
@@ -67,6 +76,7 @@ export const ReservationsModule: React.FC = () => {
   };
 
   const voucherRes = state.reservations.find((r) => r.reference === voucherModalRef);
+  const invoiceRes = state.reservations.find((r) => r.reference === invoiceModalRef);
 
   return (
     <div className="space-y-6">
@@ -191,6 +201,18 @@ export const ReservationsModule: React.FC = () => {
                 className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
               />
             </div>
+            {isAccommodation && (
+              <div className="col-span-4">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Nombre de nuits (Hébergement)</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={nights}
+                  onChange={(e) => setNights(Math.max(1, Number(e.target.value)))}
+                  className="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-sm"
+                />
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -237,6 +259,18 @@ export const ReservationsModule: React.FC = () => {
               <span>TVA ({Math.round(state.organization.taxRate * 100)}%) :</span>
               <span>{formatMoney(totals.taxEur, state.currencyDisplay)}</span>
             </div>
+            {totals.touristTaxEur > 0 && (
+              <div className="flex justify-between text-slate-600">
+                <span>Taxe de séjour ({nights} nuit(s)) :</span>
+                <span>{formatMoney(totals.touristTaxEur, state.currencyDisplay)}</span>
+              </div>
+            )}
+            {totals.serviceFeeEur > 0 && (
+              <div className="flex justify-between text-slate-600">
+                <span>Frais de service ({state.organization.billing.serviceFeePct}%) :</span>
+                <span>{formatMoney(totals.serviceFeeEur, state.currencyDisplay)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm font-bold text-[#0F4C5C] pt-1 border-t border-slate-200">
               <span>Total TTC :</span>
               <span>{formatMoney(totals.totalEur, state.currencyDisplay)}</span>
@@ -328,6 +362,12 @@ export const ReservationsModule: React.FC = () => {
                     <QrCode className="h-3.5 w-3.5" /> Voir Voucher
                   </button>
                 )}
+                <button
+                  onClick={() => setInvoiceModalRef(r.reference)}
+                  className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <FileText className="h-3.5 w-3.5" /> Facture {r.invoiceNumber ?? 'Proforma'}
+                </button>
                 {r.status === 'paid' && (
                   <button
                     onClick={() => updateReservationStatus(r.id, 'refunded')}
@@ -384,6 +424,76 @@ export const ReservationsModule: React.FC = () => {
               className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
             >
               Imprimer / Sauvegarder PDF
+            </button>
+          </div>
+        </div>
+      )}
+      {/* Modular Invoice Modal */}
+      {invoiceRes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+              <div>
+                <div className="text-base font-extrabold text-[#0F4C5C]">{state.organization.billing.legalName}</div>
+                <div className="text-[11px] text-slate-500">
+                  {state.organization.billing.address} · {state.organization.billing.taxId}
+                </div>
+              </div>
+              <button
+                onClick={() => setInvoiceModalRef(null)}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800"
+              >
+                Fermer
+              </button>
+            </div>
+            <div className="flex justify-between text-xs">
+              <div>
+                <div className="font-bold text-slate-900">Client : {invoiceRes.clientName}</div>
+                <div className="text-slate-500">{invoiceRes.clientEmail} · {invoiceRes.clientPhone}</div>
+              </div>
+              <div className="text-right">
+                <div className="font-mono font-bold text-[#0F4C5C]">
+                  {invoiceRes.invoiceNumber ?? `PROFORMA-${invoiceRes.reference}`}
+                </div>
+                <div className="text-slate-500">Date : {invoiceRes.createdAt}</div>
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200 p-3 text-xs space-y-1.5">
+              <div className="font-semibold text-slate-900">
+                {invoiceRes.productName} ({invoiceRes.adults} ad. + {invoiceRes.children} enf.
+                {invoiceRes.nights ? `, ${invoiceRes.nights} nuit(s)` : ''})
+              </div>
+              <div className="flex justify-between text-slate-600 pt-2 border-t border-slate-100">
+                <span>Montant HT :</span>
+                <span>{formatMoney(invoiceRes.subtotalEur, state.currencyDisplay)}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>TVA ({Math.round(state.organization.taxRate * 100)}%) :</span>
+                <span>{formatMoney(invoiceRes.taxEur, state.currencyDisplay)}</span>
+              </div>
+              {(invoiceRes.touristTaxEur ?? 0) > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Taxe de séjour :</span>
+                  <span>{formatMoney(invoiceRes.touristTaxEur ?? 0, state.currencyDisplay)}</span>
+                </div>
+              )}
+              {(invoiceRes.serviceFeeEur ?? 0) > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Frais de service :</span>
+                  <span>{formatMoney(invoiceRes.serviceFeeEur ?? 0, state.currencyDisplay)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-extrabold text-[#0F4C5C] pt-1.5 border-t border-slate-200">
+                <span>Total TTC :</span>
+                <span>{formatMoney(invoiceRes.totalEur, state.currencyDisplay)}</span>
+              </div>
+            </div>
+            <div className="text-[11px] text-slate-400 italic">{state.organization.billing.footerNote}</div>
+            <button
+              onClick={() => window.print()}
+              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
+            >
+              Imprimer / Exporter Facture PDF
             </button>
           </div>
         </div>

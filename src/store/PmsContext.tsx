@@ -1,12 +1,19 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { createInitialPmsState } from '../data/initialData';
+import {
+  createInitialPmsState,
+  initialMembers,
+  initialMemberStats,
+} from '../data/initialData';
 import type {
   ActionLog,
   Circuit,
   CurrencyDisplay,
   Language,
+  MemberAccount,
+  MemberUsageStats,
   ModuleId,
   Organization,
+  OrganizationType,
   PedagogicalMode,
   PmsState,
   Product,
@@ -20,10 +27,33 @@ import type {
 } from '../types/pms';
 import { executeGdsCommand } from '../utils/gdsEngine';
 
-const STORAGE_KEY = 'pms_tourisme_state_v1';
+const MEMBERS_KEY = 'opentourismpms_members_v1';
+const STATS_KEY = 'opentourismpms_stats_v1';
+const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v1';
+const wsKey = (memberId: string) => `opentourismpms_ws_${memberId}_v1`;
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  ownerName: string;
+  companyName: string;
+  companyType: OrganizationType;
+  country: string;
+  charterAccepted: boolean;
+}
 
 interface PmsContextValue {
   state: PmsState;
+  members: MemberAccount[];
+  currentMember: MemberAccount;
+  memberStats: Record<string, MemberUsageStats>;
+  isAuthModalOpen: boolean;
+  setAuthModalOpen: (open: boolean) => void;
+  loginMember: (email: string, password: string) => { ok: boolean; error?: string };
+  registerMember: (payload: RegisterPayload) => { ok: boolean; error?: string };
+  switchAccount: (memberId: string) => void;
+  toggleMemberStatus: (memberId: string) => void;
+  deleteMember: (memberId: string) => void;
   setRole: (role: UserRole) => void;
   setMode: (mode: PedagogicalMode) => void;
   setLanguage: (lang: Language) => void;
@@ -40,7 +70,10 @@ interface PmsContextValue {
   addProduct: (prod: Omit<Product, 'id' | 'bookedCount'>) => void;
   toggleProductActive: (id: string) => void;
   addPromoCode: (promo: PromoCode) => void;
-  createReservation: (res: Omit<Reservation, 'id' | 'reference' | 'createdAt' | 'status' | 'voucherCode'>, forceWaitlist?: boolean) => Reservation;
+  createReservation: (
+    res: Omit<Reservation, 'id' | 'reference' | 'createdAt' | 'status' | 'voucherCode'>,
+    forceWaitlist?: boolean
+  ) => Reservation;
   updateReservationStatus: (id: string, status: ReservationStatus) => void;
   resolveReservationClaim: (id: string) => void;
   addCircuit: (circuit: Omit<Circuit, 'id'>) => void;
@@ -60,28 +93,238 @@ interface PmsContextValue {
 
 const PmsContext = createContext<PmsContextValue | null>(null);
 
-export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PmsState>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved) as PmsState;
-      }
-    } catch {
-      // fallback to initial state
+function loadWorkspace(member: MemberAccount): PmsState {
+  try {
+    const raw = localStorage.getItem(wsKey(member.id));
+    if (raw) {
+      const parsed = JSON.parse(raw) as PmsState;
+      if (parsed.organization && parsed.products) return parsed;
     }
-    return createInitialPmsState();
+  } catch {
+    // ignore
+  }
+  const fresh = createInitialPmsState(member.companyName, member.companyType, member.country);
+  if (member.role === 'admin') {
+    fresh.role = 'admin';
+  }
+  fresh.studentName = member.ownerName;
+  return fresh;
+}
+
+export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [members, setMembers] = useState<MemberAccount[]>(() => {
+    try {
+      const raw = localStorage.getItem(MEMBERS_KEY);
+      if (raw) return JSON.parse(raw) as MemberAccount[];
+    } catch {
+      // ignore
+    }
+    return initialMembers;
   });
 
+  const [currentMemberId, setCurrentMemberId] = useState<string>(() => {
+    return localStorage.getItem(CURRENT_MEMBER_KEY) ?? initialMembers[1].id; // Default to Demo Member 1
+  });
+
+  const currentMember = members.find((m) => m.id === currentMemberId) ?? members[0];
+
+  const [state, setState] = useState<PmsState>(() => loadWorkspace(currentMember));
+
+  const [memberStats, setMemberStats] = useState<Record<string, MemberUsageStats>>(() => {
+    try {
+      const raw = localStorage.getItem(STATS_KEY);
+      if (raw) return JSON.parse(raw) as Record<string, MemberUsageStats>;
+    } catch {
+      // ignore
+    }
+    return initialMemberStats;
+  });
+
+  const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [lastAvailFlights, setLastAvailFlights] = useState(state.gdsFlights);
+
+  // Persist members, stats, currentMemberId, and active workspace
+  useEffect(() => {
+    try {
+      localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+    } catch {
+      // ignore
+    }
+  }, [members]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STATS_KEY, JSON.stringify(memberStats));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
-  }, [state]);
+  }, [memberStats]);
+
+  useEffect(() => {
+    localStorage.setItem(CURRENT_MEMBER_KEY, currentMember.id);
+  }, [currentMember.id]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(wsKey(currentMember.id), JSON.stringify(state));
+    } catch {
+      // ignore
+    }
+  }, [state, currentMember.id]);
+
+  // Sync live metrics from current workspace into memberStats for Admin reporting
+  useEffect(() => {
+    const roomsBookedCount = state.products
+      .filter((p) => p.category === 'accommodation')
+      .reduce((s, p) => s + p.bookedCount, 0);
+    const itemsSoldCount =
+      state.products.reduce((s, p) => s + p.bookedCount, 0) +
+      state.tickets.reduce((s, t) => s + t.quantity, 0);
+    const totalRevenueEur =
+      state.reservations
+        .filter((r) => r.status === 'paid' || r.status === 'confirmed')
+        .reduce((s, r) => s + r.totalEur, 0) +
+      state.tickets.reduce((s, t) => s + t.totalEur, 0);
+
+    setMemberStats((prev) => {
+      const existing = prev[currentMember.id] ?? {
+        memberId: currentMember.id,
+        roomsBookedCount: 0,
+        itemsSoldCount: 0,
+        totalRevenueEur: 0,
+        reservationsCount: 0,
+        ticketsCount: 0,
+        pnrsCount: 0,
+        moduleUsageCounts: {},
+      };
+      return {
+        ...prev,
+        [currentMember.id]: {
+          ...existing,
+          roomsBookedCount,
+          itemsSoldCount,
+          totalRevenueEur: Math.round(totalRevenueEur * 100) / 100,
+          reservationsCount: state.reservations.length,
+          ticketsCount: state.tickets.length,
+          pnrsCount: state.pnrs.length,
+        },
+      };
+    });
+  }, [
+    currentMember.id,
+    state.products,
+    state.reservations,
+    state.tickets,
+    state.pnrs.length,
+  ]);
+
+  const trackModuleVisit = (mod: ModuleId) => {
+    setMemberStats((prev) => {
+      const existing = prev[currentMember.id] ?? {
+        memberId: currentMember.id,
+        roomsBookedCount: 0,
+        itemsSoldCount: 0,
+        totalRevenueEur: 0,
+        reservationsCount: 0,
+        ticketsCount: 0,
+        pnrsCount: 0,
+        moduleUsageCounts: {},
+      };
+      return {
+        ...prev,
+        [currentMember.id]: {
+          ...existing,
+          moduleUsageCounts: {
+            ...existing.moduleUsageCounts,
+            [mod]: (existing.moduleUsageCounts[mod] ?? 0) + 1,
+          },
+        },
+      };
+    });
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === currentMember.id ? { ...m, lastActiveAt: `${state.clock.date} ${state.clock.time}` } : m
+      )
+    );
+  };
+
+  const switchAccount = (memberId: string) => {
+    const target = members.find((m) => m.id === memberId);
+    if (!target) return;
+    if (target.status === 'suspended') {
+      alert('Ce compte membre est suspendu par l’administrateur.');
+      return;
+    }
+    setCurrentMemberId(target.id);
+    setState(loadWorkspace(target));
+    setAuthModalOpen(false);
+  };
+
+  const loginMember = (email: string, password: string): { ok: boolean; error?: string } => {
+    const found = members.find((m) => m.email.toLowerCase() === email.trim().toLowerCase());
+    if (!found || found.password !== password) {
+      return { ok: false, error: 'Email ou mot de passe incorrect.' };
+    }
+    if (found.status === 'suspended') {
+      return { ok: false, error: 'Compte suspendu. Contactez l’administrateur.' };
+    }
+    switchAccount(found.id);
+    return { ok: true };
+  };
+
+  const registerMember = (payload: RegisterPayload): { ok: boolean; error?: string } => {
+    if (!payload.charterAccepted) {
+      return { ok: false, error: 'Vous devez accepter la Charte de partage des statistiques pour créer un compte.' };
+    }
+    if (members.some((m) => m.email.toLowerCase() === payload.email.trim().toLowerCase())) {
+      return { ok: false, error: 'Un compte existe déjà avec cet email.' };
+    }
+    const now = new Date().toISOString().slice(0, 10);
+    const newMember: MemberAccount = {
+      id: `mem-${Date.now()}`,
+      email: payload.email.trim(),
+      password: payload.password,
+      ownerName: payload.ownerName.trim(),
+      companyName: payload.companyName.trim(),
+      companyType: payload.companyType,
+      country: payload.country.trim() || 'Bénin',
+      role: 'member',
+      status: 'active',
+      charterAccepted: true,
+      charterAcceptedAt: now,
+      createdAt: now,
+      lastActiveAt: now,
+    };
+    const newWs = createInitialPmsState(newMember.companyName, newMember.companyType, newMember.country);
+    newWs.studentName = newMember.ownerName;
+    localStorage.setItem(wsKey(newMember.id), JSON.stringify(newWs));
+
+    setMembers((prev) => [...prev, newMember]);
+    setCurrentMemberId(newMember.id);
+    setState(newWs);
+    setAuthModalOpen(false);
+    return { ok: true };
+  };
+
+  const toggleMemberStatus = (memberId: string) => {
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === memberId && m.role !== 'admin'
+          ? { ...m, status: m.status === 'active' ? 'suspended' : 'active' }
+          : m
+      )
+    );
+  };
+
+  const deleteMember = (memberId: string) => {
+    const target = members.find((m) => m.id === memberId);
+    if (!target || target.role === 'admin') return;
+    localStorage.removeItem(wsKey(memberId));
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
+    if (currentMember.id === memberId) {
+      switchAccount('mem-admin');
+    }
+  };
 
   const makeLog = (
     prev: PmsState,
@@ -112,9 +355,11 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setMode = (mode: PedagogicalMode) => setState((prev) => ({ ...prev, mode }));
   const setLanguage = (language: Language) => setState((prev) => ({ ...prev, language }));
   const setCurrencyDisplay = (currencyDisplay: CurrencyDisplay) => setState((prev) => ({ ...prev, currencyDisplay }));
-  const setActiveModule = (activeModule: ModuleId) => setState((prev) => ({ ...prev, activeModule }));
-  const setActiveScenario = (activeScenarioId: string) =>
-    setState((prev) => ({ ...prev, activeScenarioId }));
+  const setActiveModule = (activeModule: ModuleId) => {
+    trackModuleVisit(activeModule);
+    setState((prev) => ({ ...prev, activeModule }));
+  };
+  const setActiveScenario = (activeScenarioId: string) => setState((prev) => ({ ...prev, activeScenarioId }));
   const setStudentName = (studentName: string) => setState((prev) => ({ ...prev, studentName }));
 
   const advanceDay = () => {
@@ -156,9 +401,15 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
   const resetSimulation = () => {
-    const fresh = createInitialPmsState();
+    const fresh = createInitialPmsState(
+      currentMember.companyName,
+      currentMember.companyType,
+      currentMember.country
+    );
+    fresh.studentName = currentMember.ownerName;
+    if (currentMember.role === 'admin') fresh.role = 'admin';
     setState(fresh);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+    localStorage.setItem(wsKey(currentMember.id), JSON.stringify(fresh));
   };
 
   const importStateJson = (json: string): boolean => {
@@ -176,7 +427,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({
       ...prev,
       organization,
-      logs: [makeLog(prev, 'Paramétrage organisation', organization.name), ...prev.logs],
+      logs: [makeLog(prev, 'Paramétrage organisation / facturation', organization.name), ...prev.logs],
     }));
 
   const addProduct = (prod: Omit<Product, 'id' | 'bookedCount'>) =>
@@ -248,9 +499,23 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         status === 'paid' && !target?.voucherCode
           ? `VCH-${Math.floor(1000 + Math.random() * 8999)}`
           : target?.voucherCode;
+      let invoiceNumber = target?.invoiceNumber;
+      let nextInv = prev.organization.billing.nextInvoiceNumber;
+
+      if (status === 'paid' && !invoiceNumber && prev.organization.billing.autoIssueInvoiceOnPay) {
+        invoiceNumber = `${prev.organization.billing.invoicePrefix}${String(nextInv).padStart(4, '0')}`;
+        nextInv += 1;
+      }
+
       return {
         ...prev,
-        reservations: prev.reservations.map((r) => (r.id === id ? { ...r, status, voucherCode } : r)),
+        organization: {
+          ...prev.organization,
+          billing: { ...prev.organization.billing, nextInvoiceNumber: nextInv },
+        },
+        reservations: prev.reservations.map((r) =>
+          r.id === id ? { ...r, status, voucherCode, invoiceNumber } : r
+        ),
         cashRegister:
           status === 'refunded' && target
             ? { ...prev.cashRegister, refundsEur: prev.cashRegister.refundsEur + target.totalEur }
@@ -374,10 +639,10 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         activePnrLocator:
           result.newActivePnrLocator !== undefined ? result.newActivePnrLocator : prev.activePnrLocator,
         terminalHistory: [...prev.terminalHistory, inputLine, ...outLines].slice(-80),
-        logs: [
-          makeLog(prev, 'Commande GDS', cmd.toUpperCase(), hasError, result.errorHint),
-          ...prev.logs,
-        ].slice(0, 120),
+        logs: [makeLog(prev, 'Commande GDS', cmd.toUpperCase(), hasError, result.errorHint), ...prev.logs].slice(
+          0,
+          120
+        ),
       };
     });
   };
@@ -500,6 +765,16 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <PmsContext.Provider
       value={{
         state,
+        members,
+        currentMember,
+        memberStats,
+        isAuthModalOpen,
+        setAuthModalOpen,
+        loginMember,
+        registerMember,
+        switchAccount,
+        toggleMemberStatus,
+        deleteMember,
         setRole,
         setMode,
         setLanguage,
