@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Download, FileSpreadsheet, Plus, Printer, Upload } from 'lucide-react';
+import { sanitizeCsvCell } from '../lib/security';
 import { usePms } from '../store/PmsContext';
 import type { ModuleId } from '../types/pms';
 import { formatMoney } from '../utils/currency';
@@ -37,7 +38,7 @@ export const ReportsModule: React.FC = () => {
       e.locked ? 'Oui' : 'Non',
     ]);
     const csvContent =
-      '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+      '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => sanitizeCsvCell(v)).join(';')).join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

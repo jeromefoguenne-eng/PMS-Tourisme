@@ -26,9 +26,17 @@ import type {
   UserRole,
 } from '../types/pms';
 import { executeGdsCommand } from '../utils/gdsEngine';
+import { hashPassword, parseSafeJson } from '../lib/security';
+import {
+  loadCloudConfig,
+  pullStateFromSupabase,
+  pushStateToSupabase,
+  type SiteVisitEvent,
+} from '../lib/supabaseSync';
 
 const MEMBERS_KEY = 'opentourismpms_members_v1';
 const STATS_KEY = 'opentourismpms_stats_v1';
+const VISITS_KEY = 'opentourismpms_visits_v1';
 const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v1';
 const wsKey = (memberId: string) => `opentourismpms_ws_${memberId}_v1`;
 
@@ -47,13 +55,16 @@ interface PmsContextValue {
   members: MemberAccount[];
   currentMember: MemberAccount;
   memberStats: Record<string, MemberUsageStats>;
+  siteVisits: SiteVisitEvent[];
   isAuthModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
-  loginMember: (email: string, password: string) => { ok: boolean; error?: string };
-  registerMember: (payload: RegisterPayload) => { ok: boolean; error?: string };
+  loginMember: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  registerMember: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string }>;
   switchAccount: (memberId: string) => void;
   toggleMemberStatus: (memberId: string) => void;
+  changeMemberRole: (memberId: string, role: 'member' | 'admin') => void;
   deleteMember: (memberId: string) => void;
+  syncCloudNow: () => Promise<{ ok: boolean; message: string }>;
   setRole: (role: UserRole) => void;
   setMode: (mode: PedagogicalMode) => void;
   setLanguage: (lang: Language) => void;
@@ -140,8 +151,45 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return initialMemberStats;
   });
 
+  const [siteVisits, setSiteVisits] = useState<SiteVisitEvent[]>(() => {
+    try {
+      const raw = localStorage.getItem(VISITS_KEY);
+      if (raw) return JSON.parse(raw) as SiteVisitEvent[];
+    } catch {
+      // ignore
+    }
+    return [
+      { id: 'v-1', memberId: 'mem-demo-1', timestamp: '2026-11-25 08:10', device: 'desktop' },
+      { id: 'v-2', memberId: 'mem-demo-2', timestamp: '2026-11-25 09:00', device: 'mobile' },
+      { id: 'v-3', memberId: 'mem-admin', timestamp: '2026-11-26 10:15', device: 'desktop' },
+    ];
+  });
+
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [lastAvailFlights, setLastAvailFlights] = useState(state.gdsFlights);
+
+  // Record a site visit on initial load
+  useEffect(() => {
+    const w = window.innerWidth;
+    const device: SiteVisitEvent['device'] = w < 640 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
+    setSiteVisits((prev) => [
+      ...prev.slice(-199),
+      {
+        id: `v-${Date.now()}`,
+        memberId: currentMember.id,
+        timestamp: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        device,
+      },
+    ]);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VISITS_KEY, JSON.stringify(siteVisits));
+    } catch {
+      // ignore
+    }
+  }, [siteVisits]);
 
   // Persist members, stats, currentMemberId, and active workspace
   useEffect(() => {
@@ -260,9 +308,14 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthModalOpen(false);
   };
 
-  const loginMember = (email: string, password: string): { ok: boolean; error?: string } => {
+  const loginMember = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
     const found = members.find((m) => m.email.toLowerCase() === email.trim().toLowerCase());
-    if (!found || found.password !== password) {
+    if (!found) {
+      return { ok: false, error: 'Email ou mot de passe incorrect.' };
+    }
+    const hashed = await hashPassword(email, password);
+    const matches = found.password === password || found.password === hashed;
+    if (!matches) {
       return { ok: false, error: 'Email ou mot de passe incorrect.' };
     }
     if (found.status === 'suspended') {
@@ -272,7 +325,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   };
 
-  const registerMember = (payload: RegisterPayload): { ok: boolean; error?: string } => {
+  const registerMember = async (payload: RegisterPayload): Promise<{ ok: boolean; error?: string }> => {
     if (!payload.charterAccepted) {
       return { ok: false, error: 'Vous devez accepter la Charte de partage des statistiques pour créer un compte.' };
     }
@@ -280,10 +333,11 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: false, error: 'Un compte existe déjà avec cet email.' };
     }
     const now = new Date().toISOString().slice(0, 10);
+    const passwordHash = await hashPassword(payload.email, payload.password);
     const newMember: MemberAccount = {
       id: `mem-${Date.now()}`,
       email: payload.email.trim(),
-      password: payload.password,
+      password: passwordHash,
       ownerName: payload.ownerName.trim(),
       companyName: payload.companyName.trim(),
       companyType: payload.companyType,
@@ -299,10 +353,16 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     newWs.studentName = newMember.ownerName;
     localStorage.setItem(wsKey(newMember.id), JSON.stringify(newWs));
 
-    setMembers((prev) => [...prev, newMember]);
+    const updatedMembers = [...members, newMember];
+    setMembers(updatedMembers);
     setCurrentMemberId(newMember.id);
     setState(newWs);
     setAuthModalOpen(false);
+
+    const cfg = loadCloudConfig();
+    if (cfg.enabled) {
+      void pushStateToSupabase(cfg, updatedMembers, memberStats, siteVisits);
+    }
     return { ok: true };
   };
 
@@ -314,6 +374,37 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : m
       )
     );
+  };
+
+  const changeMemberRole = (memberId: string, role: 'member' | 'admin') => {
+    setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, role } : m)));
+  };
+
+  const syncCloudNow = async (): Promise<{ ok: boolean; message: string }> => {
+    const cfg = loadCloudConfig();
+    if (!cfg.enabled || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
+      return { ok: false, message: 'Configurez et activez Supabase d’abord.' };
+    }
+    const pulled = await pullStateFromSupabase(cfg);
+    let mergedMembers = members;
+    let mergedStats = memberStats;
+    let mergedVisits = siteVisits;
+    if (pulled) {
+      const byId = new Map<string, MemberAccount>();
+      pulled.members.forEach((m) => byId.set(m.id, m));
+      members.forEach((m) => byId.set(m.id, m));
+      mergedMembers = Array.from(byId.values());
+      mergedStats = { ...pulled.member_stats, ...memberStats };
+      const vIds = new Set(siteVisits.map((v) => v.id));
+      mergedVisits = [...siteVisits, ...pulled.site_visits.filter((v) => !vIds.has(v.id))].slice(-250);
+      setMembers(mergedMembers);
+      setMemberStats(mergedStats);
+      setSiteVisits(mergedVisits);
+    }
+    const pushed = await pushStateToSupabase(cfg, mergedMembers, mergedStats, mergedVisits);
+    return pushed
+      ? { ok: true, message: `Synchronisé avec Supabase (${mergedMembers.length} membres).` }
+      : { ok: false, message: 'Échec d’envoi vers Supabase (vérifiez URL, clé Anon et table SQL).' };
   };
 
   const deleteMember = (memberId: string) => {
@@ -413,14 +504,10 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importStateJson = (json: string): boolean => {
-    try {
-      const parsed = JSON.parse(json) as PmsState;
-      if (!parsed.products || !parsed.scenarios) return false;
-      setState(parsed);
-      return true;
-    } catch {
-      return false;
-    }
+    const parsed = parseSafeJson<PmsState>(json);
+    if (!parsed || !parsed.products || !parsed.scenarios) return false;
+    setState(parsed);
+    return true;
   };
 
   const updateOrganization = (organization: Organization) =>
@@ -768,13 +855,16 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         members,
         currentMember,
         memberStats,
+        siteVisits,
         isAuthModalOpen,
         setAuthModalOpen,
         loginMember,
         registerMember,
         switchAccount,
         toggleMemberStatus,
+        changeMemberRole,
         deleteMember,
+        syncCloudNow,
         setRole,
         setMode,
         setLanguage,

@@ -32,16 +32,16 @@ export const AuthModal: React.FC = () => {
 
   if (!isAuthModalOpen) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = loginMember(loginEmail, loginPass);
+    const res = await loginMember(loginEmail, loginPass);
     if (!res.ok) setError(res.error ?? 'Erreur de connexion');
     else setError('');
   };
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = registerMember({
+    const res = await registerMember({
       email: regEmail,
       password: regPass,
       ownerName,
