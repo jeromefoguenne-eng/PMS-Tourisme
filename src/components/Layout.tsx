@@ -37,7 +37,10 @@ const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'admin_panel', icon: ShieldCheck },
 ];
 
-export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void }> = ({
+  children,
+  onGoHome,
+}) => {
   const {
     state,
     currentMember,
@@ -65,16 +68,21 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col bg-[#0F4C5C] text-white">
-      {/* Logo */}
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-white/10">
+      {/* Logo (click to return to Landing Page) */}
+      <button
+        type="button"
+        onClick={onGoHome}
+        title="Retour à la page d’accueil"
+        className="flex w-full items-center gap-3 px-5 py-5 border-b border-white/10 text-left hover:bg-white/5 transition"
+      >
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-amber-400">
           <Compass className="h-6 w-6" />
         </div>
         <div>
-          <div className="text-xl font-extrabold tracking-tight leading-none">{t.appTitle}</div>
+          <div className="text-lg font-extrabold tracking-tight leading-none">{t.appTitle}</div>
           <div className="text-xs text-teal-200 mt-0.5">{t.appSubtitle}</div>
         </div>
-      </div>
+      </button>
 
       {/* Role Switcher */}
       <div className="px-4 pt-4">

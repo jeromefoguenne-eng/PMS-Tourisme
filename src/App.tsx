@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AdminPanelModule } from './components/AdminPanelModule';
 import { AuthModal } from './components/AuthModal';
 import { CatalogModule } from './components/CatalogModule';
@@ -6,6 +6,7 @@ import { CircuitsModule } from './components/CircuitsModule';
 import { CurriculumModule } from './components/CurriculumModule';
 import { DashboardView } from './components/DashboardView';
 import { GdsModule } from './components/GdsModule';
+import { LandingPage } from './components/LandingPage';
 import { Layout } from './components/Layout';
 import { ReportsModule } from './components/ReportsModule';
 import { ReservationsModule } from './components/ReservationsModule';
@@ -43,11 +44,17 @@ const ModuleRouter: React.FC = () => {
 };
 
 export function App() {
+  const [showLanding, setShowLanding] = useState(true);
+
   return (
     <PmsProvider>
-      <Layout>
-        <ModuleRouter />
-      </Layout>
+      {showLanding ? (
+        <LandingPage onEnterApp={() => setShowLanding(false)} />
+      ) : (
+        <Layout onGoHome={() => setShowLanding(true)}>
+          <ModuleRouter />
+        </Layout>
+      )}
       <AuthModal />
     </PmsProvider>
   );
