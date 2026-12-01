@@ -18,7 +18,7 @@ export const SimpleBarChart: React.FC<SimpleBarChartProps> = ({
   title,
   subtitle,
   data,
-  color = '#0F4C5C',
+  color = '#0891B2',
   unitSuffix = '',
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);

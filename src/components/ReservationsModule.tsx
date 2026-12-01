@@ -94,7 +94,7 @@ export const ReservationsModule: React.FC = () => {
           className="xl:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4 h-fit"
         >
           <h2 className="font-bold text-slate-900 flex items-center gap-2">
-            <Plus className="h-4 w-4 text-[#0F4C5C]" /> Nouvelle réservation / Devis
+            <Plus className="h-4 w-4 text-[#0891B2]" /> Nouvelle réservation / Devis
           </h2>
 
           <div>
@@ -272,7 +272,7 @@ export const ReservationsModule: React.FC = () => {
                 <span>{formatMoney(totals.serviceFeeEur, state.currencyDisplay)}</span>
               </div>
             )}
-            <div className="flex justify-between text-sm font-bold text-[#0F4C5C] pt-1 border-t border-slate-200">
+            <div className="flex justify-between text-sm font-bold text-[#0891B2] pt-1 border-t border-slate-200">
               <span>Total TTC :</span>
               <span>{formatMoney(totals.totalEur, state.currencyDisplay)}</span>
             </div>
@@ -280,7 +280,7 @@ export const ReservationsModule: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#0F4C5C] py-2.5 text-sm font-semibold text-white hover:bg-[#0b3a47]"
+            className="w-full rounded-xl bg-[#0891B2] py-2.5 text-sm font-semibold text-white hover:bg-[#0e7490]"
           >
             {willWaitlist ? 'Enregistrer en Liste d’attente' : 'Créer la réservation'}
           </button>
@@ -293,7 +293,7 @@ export const ReservationsModule: React.FC = () => {
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-xs font-bold text-[#0F4C5C]">{r.reference}</span>
+                    <span className="font-mono text-xs font-bold text-[#0891B2]">{r.reference}</span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
                         r.status === 'paid'
@@ -396,7 +396,7 @@ export const ReservationsModule: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2 font-bold text-[#0F4C5C]">
+              <div className="flex items-center gap-2 font-bold text-[#0891B2]">
                 <FileText className="h-5 w-5" /> Voucher Électronique
               </div>
               <button
@@ -422,7 +422,7 @@ export const ReservationsModule: React.FC = () => {
             </div>
             <button
               onClick={() => window.print()}
-              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
+              className="w-full rounded-xl bg-[#0891B2] py-2 text-xs font-semibold text-white"
             >
               Imprimer / Sauvegarder PDF
             </button>
@@ -435,7 +435,7 @@ export const ReservationsModule: React.FC = () => {
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4">
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
               <div>
-                <div className="text-base font-extrabold text-[#0F4C5C]">{state.organization.billing.legalName}</div>
+                <div className="text-base font-extrabold text-[#0891B2]">{state.organization.billing.legalName}</div>
                 <div className="text-[11px] text-slate-500">
                   {state.organization.billing.address} · {state.organization.billing.taxId}
                 </div>
@@ -453,7 +453,7 @@ export const ReservationsModule: React.FC = () => {
                 <div className="text-slate-500">{invoiceRes.clientEmail} · {invoiceRes.clientPhone}</div>
               </div>
               <div className="text-right">
-                <div className="font-mono font-bold text-[#0F4C5C]">
+                <div className="font-mono font-bold text-[#0891B2]">
                   {invoiceRes.invoiceNumber ?? `PROFORMA-${invoiceRes.reference}`}
                 </div>
                 <div className="text-slate-500">Date : {invoiceRes.createdAt}</div>
@@ -484,7 +484,7 @@ export const ReservationsModule: React.FC = () => {
                   <span>{formatMoney(invoiceRes.serviceFeeEur ?? 0, state.currencyDisplay)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-extrabold text-[#0F4C5C] pt-1.5 border-t border-slate-200">
+              <div className="flex justify-between text-sm font-extrabold text-[#0891B2] pt-1.5 border-t border-slate-200">
                 <span>Total TTC :</span>
                 <span>{formatMoney(invoiceRes.totalEur, state.currencyDisplay)}</span>
               </div>
@@ -492,7 +492,7 @@ export const ReservationsModule: React.FC = () => {
             <div className="text-[11px] text-slate-400 italic">{state.organization.billing.footerNote}</div>
             <button
               onClick={() => window.print()}
-              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
+              className="w-full rounded-xl bg-[#0891B2] py-2 text-xs font-semibold text-white"
             >
               Imprimer / Exporter Facture PDF
             </button>

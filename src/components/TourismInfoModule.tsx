@@ -38,12 +38,12 @@ export const TourismInfoModule: React.FC = () => {
               <div
                 key={site.id}
                 className={`rounded-2xl border p-5 bg-white shadow-xs transition ${
-                  isSelected ? 'border-[#0F4C5C] ring-1 ring-[#0F4C5C]/20' : 'border-[#E2E8F0]'
+                  isSelected ? 'border-[#0891B2] ring-1 ring-[#0891B2]/20' : 'border-[#E2E8F0]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="inline-block rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0F4C5C] uppercase">
+                    <span className="inline-block rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-[#0891B2] uppercase">
                       {site.category}
                     </span>
                     <h3 className="mt-1.5 font-bold text-slate-900">{site.name}</h3>
@@ -54,7 +54,7 @@ export const TourismInfoModule: React.FC = () => {
                   <button
                     onClick={() => toggleSite(site.id)}
                     className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                      isSelected ? 'bg-[#0F4C5C] text-white' : 'border border-slate-200 text-slate-600'
+                      isSelected ? 'bg-[#0891B2] text-white' : 'border border-slate-200 text-slate-600'
                     }`}
                   >
                     {isSelected ? 'Sélectionné' : '+ Itinéraire'}
@@ -91,7 +91,7 @@ export const TourismInfoModule: React.FC = () => {
         <div className="xl:col-span-5 space-y-4">
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
             <h2 className="font-bold text-slate-900 flex items-center gap-2">
-              <Compass className="h-5 w-5 text-[#0F4C5C]" /> Concepteur de Programme de Séjour
+              <Compass className="h-5 w-5 text-[#0891B2]" /> Concepteur de Programme de Séjour
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -127,7 +127,7 @@ export const TourismInfoModule: React.FC = () => {
             <button
               onClick={handleGenerate}
               disabled={chosenSites.length === 0}
-              className="w-full rounded-xl bg-[#0F4C5C] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3a47] disabled:opacity-40"
+              className="w-full rounded-xl bg-[#0891B2] py-2.5 text-xs font-semibold text-white hover:bg-[#0e7490] disabled:opacity-40"
             >
               Générer le Programme & Brochure
             </button>
@@ -135,7 +135,7 @@ export const TourismInfoModule: React.FC = () => {
             {generatedProgram && chosenSites.length > 0 && (
               <div className="rounded-xl border border-teal-200 bg-teal-50/40 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="font-bold text-[#0F4C5C] text-sm">Programme sur mesure — {visitorName}</div>
+                  <div className="font-bold text-[#0891B2] text-sm">Programme sur mesure — {visitorName}</div>
                   <button
                     onClick={() => window.print()}
                     className="flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 border border-slate-200"

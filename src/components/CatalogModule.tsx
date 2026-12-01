@@ -86,31 +86,31 @@ export const CatalogModule: React.FC = () => {
         <div className="flex rounded-xl border border-slate-200 bg-white p-1 text-xs font-semibold">
           <button
             onClick={() => setTab('products')}
-            className={`rounded-lg px-3 py-1.5 ${tab === 'products' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'products' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Catalogue Produits ({state.products.length})
           </button>
           <button
             onClick={() => setTab('promos')}
-            className={`rounded-lg px-3 py-1.5 ${tab === 'promos' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'promos' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Codes Promo ({state.promoCodes.length})
           </button>
           <button
             onClick={() => setTab('org')}
-            className={`rounded-lg px-3 py-1.5 ${tab === 'org' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'org' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Organisation
           </button>
           <button
             onClick={() => setTab('billing')}
-            className={`rounded-lg px-3 py-1.5 ${tab === 'billing' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'billing' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Facturation Modulaire
           </button>
           <button
             onClick={() => setTab('ticketing_slots')}
-            className={`rounded-lg px-3 py-1.5 ${tab === 'ticketing_slots' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'ticketing_slots' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Billetterie & Créneaux
           </button>
@@ -122,7 +122,7 @@ export const CatalogModule: React.FC = () => {
           <div className="flex justify-end">
             <button
               onClick={() => setShowAddProd(!showAddProd)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+              className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
             >
               <Plus className="h-4 w-4" /> Nouveau produit
             </button>
@@ -205,7 +205,7 @@ export const CatalogModule: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0F4C5C] px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-lg bg-[#0891B2] px-4 py-2 text-xs font-semibold text-white"
                 >
                   Enregistrer au catalogue
                 </button>
@@ -231,12 +231,12 @@ export const CatalogModule: React.FC = () => {
                   const resPrice = calculateProductUnitPriceEur(prod, state.clock.season, 'resident');
                   return (
                     <tr key={prod.id} className="hover:bg-slate-50/70">
-                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#0F4C5C]">{prod.code}</td>
+                      <td className="px-4 py-3 font-mono text-xs font-bold text-[#0891B2]">{prod.code}</td>
                       <td className="px-4 py-3">
                         <input
                           value={prod.name}
                           onChange={(e) => updateProduct({ ...prod, name: e.target.value, nameEn: e.target.value })}
-                          className="w-full rounded border border-transparent hover:border-slate-200 focus:border-[#0F4C5C] px-1.5 py-0.5 font-semibold text-slate-900 bg-transparent"
+                          className="w-full rounded border border-transparent hover:border-slate-200 focus:border-[#0891B2] px-1.5 py-0.5 font-semibold text-slate-900 bg-transparent"
                         />
                         <div className="text-xs text-slate-500 px-1.5">
                           {prod.location} · {prod.durationHours}h · Base :
@@ -307,7 +307,7 @@ export const CatalogModule: React.FC = () => {
             className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3"
           >
             <h3 className="font-bold text-slate-900 flex items-center gap-2">
-              <Tag className="h-4 w-4 text-[#0F4C5C]" /> Créer un code promotionnel
+              <Tag className="h-4 w-4 text-[#0891B2]" /> Créer un code promotionnel
             </h3>
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1">Code</label>
@@ -353,7 +353,7 @@ export const CatalogModule: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+              className="w-full rounded-xl bg-[#0891B2] py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
             >
               Ajouter le code promo
             </button>
@@ -363,7 +363,7 @@ export const CatalogModule: React.FC = () => {
             {state.promoCodes.map((p) => (
               <div key={p.code} className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm font-extrabold text-[#0F4C5C]">{p.code}</span>
+                  <span className="font-mono text-sm font-extrabold text-[#0891B2]">{p.code}</span>
                   <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                     -{p.discountPct}%
                   </span>
@@ -379,7 +379,7 @@ export const CatalogModule: React.FC = () => {
       {tab === 'org' && (
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs max-w-2xl space-y-4">
           <h3 className="font-bold text-slate-900 flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-[#0F4C5C]" /> Fiche de l’organisation simulée
+            <Building2 className="h-5 w-5 text-[#0891B2]" /> Fiche de l’organisation simulée
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -440,7 +440,7 @@ export const CatalogModule: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <Receipt className="h-5 w-5 text-[#0F4C5C]" /> Facturation Modulaire & Règles Fiscales
+                <Receipt className="h-5 w-5 text-[#0891B2]" /> Facturation Modulaire & Règles Fiscales
               </h3>
               <p className="text-xs text-slate-500">
                 Personnalisez la numérotation, les taxes (TVA, taxe de séjour, frais de service), acomptes et moyens de paiement.
@@ -658,7 +658,7 @@ export const CatalogModule: React.FC = () => {
           {/* Ticket Categories Customization */}
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
             <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-              <Ticket className="h-4 w-4 text-[#0F4C5C]" /> Tarifs & Catégories de Billetterie
+              <Ticket className="h-4 w-4 text-[#0891B2]" /> Tarifs & Catégories de Billetterie
             </h3>
             <div className="space-y-2">
               {state.ticketCategories.map((cat) => (
@@ -719,7 +719,7 @@ export const CatalogModule: React.FC = () => {
                   ]);
                   setNewCatLabel('');
                 }}
-                className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white"
               >
                 + Ajouter
               </button>
@@ -729,7 +729,7 @@ export const CatalogModule: React.FC = () => {
           {/* Reservation Time Slots Customization */}
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
             <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4 text-[#0F4C5C]" /> Créneaux de Réservation Disponibles
+              <Clock className="h-4 w-4 text-[#0891B2]" /> Créneaux de Réservation Disponibles
             </h3>
             <div className="flex flex-wrap gap-2">
               {state.reservationSlots.map((slot) => (
@@ -760,7 +760,7 @@ export const CatalogModule: React.FC = () => {
                   if (!newSlot || state.reservationSlots.includes(newSlot)) return;
                   updateReservationSlots([...state.reservationSlots, newSlot].sort());
                 }}
-                className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+                className="rounded-lg bg-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white"
               >
                 + Ajouter créneau
               </button>

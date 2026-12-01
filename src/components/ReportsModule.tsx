@@ -106,7 +106,7 @@ export const ReportsModule: React.FC = () => {
         <div className="flex flex-wrap gap-2 no-print">
           <button
             onClick={exportCsv}
-            className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+            className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
           >
             <FileSpreadsheet className="h-4 w-4" /> Exporter Notes (CSV / Excel)
           </button>
@@ -178,7 +178,7 @@ export const ReportsModule: React.FC = () => {
                     <td className="px-3 py-2.5 font-semibold text-slate-900">{ev.studentName}</td>
                     <td className="px-3 py-2.5">{ev.scenarioTitle}</td>
                     <td className="px-3 py-2.5 uppercase font-mono">{ev.mode}</td>
-                    <td className="px-3 py-2.5 font-bold text-[#0F4C5C]">
+                    <td className="px-3 py-2.5 font-bold text-[#0891B2]">
                       {ev.score}/{ev.maxScore}
                     </td>
                     <td className="px-3 py-2.5 text-slate-500">{ev.completedAt}</td>
@@ -197,7 +197,7 @@ export const ReportsModule: React.FC = () => {
               className="rounded-2xl border border-teal-200 bg-white p-5 shadow-xs space-y-3"
             >
               <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-                <Plus className="h-4 w-4 text-[#0F4C5C]" /> Créer un Scénario Enseignant
+                <Plus className="h-4 w-4 text-[#0891B2]" /> Créer un Scénario Enseignant
               </h3>
               <input
                 value={scTitle}
@@ -240,7 +240,7 @@ export const ReportsModule: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white"
+                className="w-full rounded-xl bg-[#0891B2] py-2 text-xs font-semibold text-white"
               >
                 Publier & Assigner à la classe
               </button>

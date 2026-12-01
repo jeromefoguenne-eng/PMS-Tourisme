@@ -59,7 +59,7 @@ export const TicketingModule: React.FC = () => {
             className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3"
           >
             <h2 className="font-bold text-slate-900 flex items-center gap-2">
-              <Ticket className="h-4 w-4 text-[#0F4C5C]" /> Émettre un billet
+              <Ticket className="h-4 w-4 text-[#0891B2]" /> Émettre un billet
             </h2>
 
             <div>
@@ -128,7 +128,7 @@ export const TicketingModule: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-bold text-[#0F4C5C]">
+            <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm font-bold text-[#0891B2]">
               <span>Total à encaisser :</span>
               <span>{formatMoney(totalEur, state.currencyDisplay)}</span>
             </div>
@@ -136,7 +136,7 @@ export const TicketingModule: React.FC = () => {
             <button
               type="submit"
               disabled={cr.status === 'closed'}
-              className="w-full rounded-xl bg-[#0F4C5C] py-2.5 text-xs font-semibold text-white hover:bg-[#0b3a47] disabled:opacity-40"
+              className="w-full rounded-xl bg-[#0891B2] py-2.5 text-xs font-semibold text-white hover:bg-[#0e7490] disabled:opacity-40"
             >
               Encaisser & Générer Billet QR
             </button>
@@ -212,7 +212,7 @@ export const TicketingModule: React.FC = () => {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[#0F4C5C]">{t.ticketNumber}</span>
+                    <span className="font-mono text-xs font-bold text-[#0891B2]">{t.ticketNumber}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
                       {t.category}
                     </span>

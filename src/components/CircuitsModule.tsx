@@ -82,7 +82,7 @@ export const CircuitsModule: React.FC = () => {
         </div>
         <button
           onClick={() => setShowNew(!showNew)}
-          className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+          className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
         >
           <Plus className="h-4 w-4" /> Nouveau circuit
         </button>
@@ -122,7 +122,7 @@ export const CircuitsModule: React.FC = () => {
             />
           </div>
           <div className="flex items-end gap-2">
-            <button type="submit" className="w-full rounded-lg bg-[#0F4C5C] py-2 text-xs font-semibold text-white">
+            <button type="submit" className="w-full rounded-lg bg-[#0891B2] py-2 text-xs font-semibold text-white">
               Créer
             </button>
           </div>
@@ -137,7 +137,7 @@ export const CircuitsModule: React.FC = () => {
             onClick={() => setSelectedId(c.id)}
             className={`rounded-xl border px-4 py-2 text-xs font-semibold transition ${
               circuit?.id === c.id
-                ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
+                ? 'border-[#0891B2] bg-[#0891B2] text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -153,7 +153,7 @@ export const CircuitsModule: React.FC = () => {
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-xs font-bold text-[#0F4C5C]">{circuit.code}</span>
+                  <span className="font-mono text-xs font-bold text-[#0891B2]">{circuit.code}</span>
                   <h2 className="text-lg font-bold text-slate-900">{circuit.name}</h2>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
@@ -234,7 +234,7 @@ export const CircuitsModule: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+                  className="rounded-lg bg-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white"
                 >
                   + Étape
                 </button>
@@ -255,7 +255,7 @@ export const CircuitsModule: React.FC = () => {
                   <span className="text-slate-500">Coût de revient / pers. :</span>
                   <span className="font-semibold">{formatMoney(fin.costPerPersonEur, state.currencyDisplay)}</span>
                 </div>
-                <div className="flex justify-between text-[#0F4C5C] font-bold">
+                <div className="flex justify-between text-[#0891B2] font-bold">
                   <span>Prix de vente conseillé / pers. :</span>
                   <span>{formatMoney(fin.sellingPricePerPersonEur, state.currencyDisplay)}</span>
                 </div>
@@ -272,14 +272,14 @@ export const CircuitsModule: React.FC = () => {
 
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3">
               <h3 className="font-bold text-slate-900 flex items-center gap-2">
-                <CheckSquare className="h-4 w-4 text-[#0F4C5C]" /> Dossier Voyage & Conformité
+                <CheckSquare className="h-4 w-4 text-[#0891B2]" /> Dossier Voyage & Conformité
               </h3>
               <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={circuit.contractSigned}
                   onChange={(e) => updateCircuit({ ...circuit, contractSigned: e.target.checked })}
-                  className="rounded text-[#0F4C5C]"
+                  className="rounded text-[#0891B2]"
                 />
                 Contrat & Conditions Générales signés
               </label>
@@ -288,7 +288,7 @@ export const CircuitsModule: React.FC = () => {
                   type="checkbox"
                   checked={circuit.insuranceIncluded}
                   onChange={(e) => updateCircuit({ ...circuit, insuranceIncluded: e.target.checked })}
-                  className="rounded text-[#0F4C5C]"
+                  className="rounded text-[#0891B2]"
                 />
                 Assurance RC Pro & Rapatriement incluse
               </label>

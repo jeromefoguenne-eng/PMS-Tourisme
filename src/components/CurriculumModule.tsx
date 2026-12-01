@@ -56,7 +56,7 @@ export const CurriculumModule: React.FC = () => {
               }}
               className={`rounded-xl border p-3 text-left transition ${
                 selectedLevel === lvl.level
-                  ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white shadow-sm'
+                  ? 'border-[#0891B2] bg-[#0891B2] text-white shadow-sm'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -76,7 +76,7 @@ export const CurriculumModule: React.FC = () => {
           <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <GraduationCap className="h-5 w-5 text-[#0F4C5C]" /> {currentLevel.title}
+                <GraduationCap className="h-5 w-5 text-[#0891B2]" /> {currentLevel.title}
               </h2>
               <p className="text-xs text-slate-500">{currentLevel.subtitle}</p>
             </div>
@@ -92,7 +92,7 @@ export const CurriculumModule: React.FC = () => {
 
             {state.mode !== 'exam' && (
               <div className="rounded-xl bg-slate-50 p-4 border border-slate-200 space-y-1.5">
-                <h3 className="text-xs font-bold uppercase text-[#0F4C5C] flex items-center gap-1.5">
+                <h3 className="text-xs font-bold uppercase text-[#0891B2] flex items-center gap-1.5">
                   <BookOpen className="h-3.5 w-3.5" /> Tutoriel pas-à-pas
                 </h3>
                 <ol className="list-decimal pl-5 text-xs text-slate-700 space-y-1">
@@ -123,7 +123,7 @@ export const CurriculumModule: React.FC = () => {
                     <label
                       key={idx}
                       className={`flex items-center gap-2 rounded-lg border p-2.5 cursor-pointer ${
-                        answers[q.id] === idx ? 'border-[#0F4C5C] bg-teal-50/40' : 'border-slate-200'
+                        answers[q.id] === idx ? 'border-[#0891B2] bg-teal-50/40' : 'border-slate-200'
                       }`}
                     >
                       <input
@@ -152,7 +152,7 @@ export const CurriculumModule: React.FC = () => {
             ))}
             <button
               onClick={handleSubmitQuiz}
-              className="w-full rounded-xl bg-[#0F4C5C] py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+              className="w-full rounded-xl bg-[#0891B2] py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
             >
               Valider le Quiz
             </button>
@@ -173,12 +173,12 @@ export const CurriculumModule: React.FC = () => {
                   <div
                     key={sc.id}
                     className={`rounded-xl border p-4 space-y-2 ${
-                      isActive ? 'border-[#0F4C5C] bg-teal-50/20' : 'border-slate-200'
+                      isActive ? 'border-[#0891B2] bg-teal-50/20' : 'border-slate-200'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#0F4C5C]">{sc.code}</span>
+                        <span className="font-mono text-xs font-bold text-[#0891B2]">{sc.code}</span>
                         <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase">
                           {sc.difficulty}
                         </span>
@@ -201,7 +201,7 @@ export const CurriculumModule: React.FC = () => {
                     <div className="flex justify-end">
                       <button
                         onClick={() => handleLaunchScenario(sc.id, sc.expectedModule)}
-                        className="flex items-center gap-1.5 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+                        className="flex items-center gap-1.5 rounded-lg bg-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0e7490]"
                       >
                         <Play className="h-3.5 w-3.5" /> Lancer ce scénario ({sc.maxPoints} pts)
                       </button>

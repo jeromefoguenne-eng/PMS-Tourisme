@@ -52,7 +52,7 @@ export const GdsModule: React.FC = () => {
           </button>
           <button
             onClick={() => setGdsMode('gui')}
-            className={`rounded-lg px-3 py-1.5 ${gdsMode === 'gui' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+            className={`rounded-lg px-3 py-1.5 ${gdsMode === 'gui' ? 'bg-[#0891B2] text-white' : 'text-slate-600'}`}
           >
             Mode Graphique Assisté
           </button>
@@ -133,7 +133,7 @@ export const GdsModule: React.FC = () => {
               {/* Flights */}
               <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3">
                 <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
-                  <Plane className="h-4 w-4 text-[#0F4C5C]" /> Vols disponibles (1 clic = Vendre SS1Y)
+                  <Plane className="h-4 w-4 text-[#0891B2]" /> Vols disponibles (1 clic = Vendre SS1Y)
                 </h3>
                 <div className="space-y-2">
                   {state.gdsFlights.map((f, idx) => (
@@ -142,7 +142,7 @@ export const GdsModule: React.FC = () => {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs"
                     >
                       <div>
-                        <span className="font-mono font-bold text-[#0F4C5C]">
+                        <span className="font-mono font-bold text-[#0891B2]">
                           {f.airline} {f.flightNumber}
                         </span>{' '}
                         · <strong>{f.origin} → {f.destination}</strong> · {f.date} ({f.depTime} - {f.arrTime})
@@ -154,7 +154,7 @@ export const GdsModule: React.FC = () => {
                             runGdsCommand(`AN${f.date}${f.origin}${f.destination}`);
                             runGdsCommand(`SS1Y1`);
                           }}
-                          className="rounded-lg bg-[#0F4C5C] px-2.5 py-1 font-semibold text-white hover:bg-[#0b3a47]"
+                          className="rounded-lg bg-[#0891B2] px-2.5 py-1 font-semibold text-white hover:bg-[#0e7490]"
                         >
                           Vendre (SS1Y)
                         </button>
@@ -168,7 +168,7 @@ export const GdsModule: React.FC = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-2">
                   <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
-                    <Hotel className="h-4 w-4 text-[#0F4C5C]" /> Hôtels GDS
+                    <Hotel className="h-4 w-4 text-[#0891B2]" /> Hôtels GDS
                   </h4>
                   {state.gdsHotels.map((h, i) => (
                     <div key={h.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
@@ -180,7 +180,7 @@ export const GdsModule: React.FC = () => {
                       </div>
                       <button
                         onClick={() => runGdsCommand(`HS${i + 1}`)}
-                        className="rounded bg-teal-50 px-2 py-1 font-semibold text-[#0F4C5C]"
+                        className="rounded bg-teal-50 px-2 py-1 font-semibold text-[#0891B2]"
                       >
                         + HS{i + 1}
                       </button>
@@ -190,7 +190,7 @@ export const GdsModule: React.FC = () => {
 
                 <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs space-y-2">
                   <h4 className="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
-                    <Car className="h-4 w-4 text-[#0F4C5C]" /> Voitures GDS
+                    <Car className="h-4 w-4 text-[#0891B2]" /> Voitures GDS
                   </h4>
                   {state.gdsCars.map((c, i) => (
                     <div key={c.id} className="flex items-center justify-between text-xs border-b border-slate-100 pb-1.5">
@@ -204,7 +204,7 @@ export const GdsModule: React.FC = () => {
                       </div>
                       <button
                         onClick={() => runGdsCommand(`CS${i + 1}`)}
-                        className="rounded bg-teal-50 px-2 py-1 font-semibold text-[#0F4C5C]"
+                        className="rounded bg-teal-50 px-2 py-1 font-semibold text-[#0891B2]"
                       >
                         + CS{i + 1}
                       </button>
@@ -255,7 +255,7 @@ export const GdsModule: React.FC = () => {
                   </button>
                   <button
                     onClick={() => runGdsCommand('ET')}
-                    className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+                    className="rounded-lg bg-[#0891B2] px-3 py-1.5 text-xs font-semibold text-white"
                   >
                     Clôturer PNR (ET)
                   </button>
@@ -277,7 +277,7 @@ export const GdsModule: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <div className="text-xs font-semibold uppercase text-slate-400">Dossier Passager (PNR)</div>
-                <div className="font-mono text-xl font-extrabold text-[#0F4C5C]">
+                <div className="font-mono text-xl font-extrabold text-[#0891B2]">
                   {activePnr ? activePnr.recordLocator : 'AUCUN PNR ACTIF'}
                 </div>
               </div>

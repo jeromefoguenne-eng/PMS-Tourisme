@@ -66,27 +66,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
     },
   ];
 
+  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismpms.jpg`;
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
-      {/* Top Navbar */}
-      <header className="border-b border-slate-200 bg-white/90 backdrop-blur sticky top-0 z-30">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F4C5C] text-amber-400">
-              <Compass className="h-5 w-5" />
-            </div>
-            <div>
-              <span className="text-lg font-extrabold tracking-tight text-[#0F4C5C]">OpenTourismPMS</span>
-              <span className="ml-2 hidden sm:inline-block rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-[#0F4C5C]">
-                Open Source · Gratuit
-              </span>
-            </div>
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
+      {/* Top Navbar (White dominant) */}
+      <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3">
+          <div className="flex items-center gap-3">
+            <img
+              src={logoUrl}
+              alt="OpenTourismPMS"
+              className="h-10 w-auto object-contain"
+            />
+            <span className="hidden sm:inline-block rounded-full bg-cyan-50 px-2.5 py-0.5 text-[10px] font-bold text-[#0891B2] border border-cyan-100">
+              Open Source · Gratuit
+            </span>
           </div>
 
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => setLanguage(state.language === 'fr' ? 'en' : 'fr')}
-              className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
             >
               {state.language === 'fr' ? 'FR | EN' : 'EN | FR'}
             </button>
@@ -94,11 +95,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
               onClick={() => setAuthModalOpen(true)}
               className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <UserPlus className="h-3.5 w-3.5 text-[#0F4C5C]" /> Créer un espace / Connexion
+              <UserPlus className="h-3.5 w-3.5 text-[#0891B2]" /> Créer un espace / Connexion
             </button>
             <button
               onClick={onEnterApp}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47] shadow-xs"
+              className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0e7490] shadow-xs"
             >
               Ouvrir le PMS <ArrowRight className="h-3.5 w-3.5" />
             </button>
@@ -106,16 +107,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="bg-gradient-to-b from-[#0F4C5C] to-[#0a3642] text-white py-16 sm:py-20 px-4 sm:px-6">
+      {/* Hero Section (White-dominant with logo Cyan & Coral accents) */}
+      <section className="bg-gradient-to-b from-white via-cyan-50/40 to-white border-b border-slate-100 py-14 sm:py-20 px-4 sm:px-6">
         <div className="mx-auto max-w-5xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-amber-300 border border-white/15">
-            Projet Académique HECh · Partenaires Bénin & Entreprises Touristiques
+          <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3.5 py-1 text-xs font-semibold text-[#EA580C] border border-orange-200">
+            Open Source · Tourisme, Hôtellerie & Formation
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Le PMS Open Source pour le <span className="text-amber-400">Tourisme</span>, l’Hôtellerie & la Formation
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
+            Le PMS Open Source pour le <span className="text-[#0891B2]">Tourisme</span>, l’Hôtellerie & la{' '}
+            <span className="text-[#F97316]">Formation</span>
           </h1>
-          <p className="mx-auto max-w-2xl text-sm sm:text-base text-teal-100 leading-relaxed">
+          <p className="mx-auto max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
             Gérez vos réservations, chambres, circuits, billetterie QR, terminal GDS Amadeus et facturation modulaire
             gratuitement en ligne — ou formez vos étudiants sur un simulateur réaliste sans risque.
           </p>
@@ -123,7 +125,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={onEnterApp}
-              className="flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-bold text-slate-950 hover:bg-amber-400 transition shadow-lg"
+              className="flex items-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-sm font-bold text-white hover:bg-[#ea580c] transition shadow-md"
             >
               Accéder à l’espace ({currentMember.companyName}) <ArrowRight className="h-4 w-4" />
             </button>
@@ -131,7 +133,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
               onClick={() => {
                 setAuthModalOpen(true);
               }}
-              className="flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition"
+              className="flex items-center gap-2 rounded-xl border border-[#0891B2] bg-white px-6 py-3 text-sm font-semibold text-[#0891B2] hover:bg-cyan-50 transition"
             >
               <UserPlus className="h-4 w-4" /> Créer mon compte entreprise gratuit
             </button>
@@ -140,10 +142,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
       </section>
 
       {/* 2 Audiences */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 -mt-8">
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-10">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-[#0F4C5C]">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-1 text-xs font-bold text-[#0891B2]">
               <GraduationCap className="h-4 w-4" /> Écoles & Universités
             </div>
             <h2 className="text-lg font-bold text-slate-900">Simulateur Pédagogique Complet</h2>
@@ -182,9 +184,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
               <div
                 key={m.title}
                 onClick={onEnterApp}
-                className="cursor-pointer rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs hover:border-[#0F4C5C] hover:shadow-md transition space-y-2.5"
+                className="cursor-pointer rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs hover:border-[#0891B2] hover:shadow-md transition space-y-2.5"
               >
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-[#0F4C5C]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-[#0891B2]">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-900">{m.title}</h3>
@@ -210,7 +212,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
           </div>
           <button
             onClick={() => setAuthModalOpen(true)}
-            className="shrink-0 flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+            className="shrink-0 flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0e7490]"
           >
             <ShieldCheck className="h-4 w-4" /> Lire la Charte & S’inscrire
           </button>

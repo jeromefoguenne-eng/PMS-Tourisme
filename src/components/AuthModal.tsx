@@ -66,7 +66,7 @@ export const AuthModal: React.FC = () => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
       <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl overflow-hidden my-8">
         {/* Header */}
-        <div className="flex items-center justify-between bg-[#0F4C5C] px-6 py-4 text-white">
+        <div className="flex items-center justify-between bg-[#0891B2] px-6 py-4 text-white">
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-amber-400" />
             <div>
@@ -108,7 +108,7 @@ export const AuthModal: React.FC = () => {
             }}
             className={`pb-2.5 border-b-2 transition flex items-center gap-1.5 ${
               tab === 'register'
-                ? 'border-[#0F4C5C] text-[#0F4C5C]'
+                ? 'border-[#0891B2] text-[#0891B2]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -121,7 +121,7 @@ export const AuthModal: React.FC = () => {
             }}
             className={`pb-2.5 border-b-2 transition flex items-center gap-1.5 ${
               tab === 'login'
-                ? 'border-[#0F4C5C] text-[#0F4C5C]'
+                ? 'border-[#0891B2] text-[#0891B2]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'
             }`}
           >
@@ -162,7 +162,7 @@ export const AuthModal: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-[#0F4C5C] py-2.5 text-sm font-semibold text-white hover:bg-[#0b3a47]"
+                className="w-full rounded-xl bg-[#0891B2] py-2.5 text-sm font-semibold text-white hover:bg-[#0e7490]"
               >
                 Accéder à mon espace PMS
               </button>
@@ -281,7 +281,7 @@ export const AuthModal: React.FC = () => {
                     type="checkbox"
                     checked={charterAccepted}
                     onChange={(e) => setCharterAccepted(e.target.checked)}
-                    className="mt-0.5 rounded text-[#0F4C5C]"
+                    className="mt-0.5 rounded text-[#0891B2]"
                     required
                   />
                   <span>
@@ -293,7 +293,7 @@ export const AuthModal: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0F4C5C] py-2.5 text-sm font-semibold text-white hover:bg-[#0b3a47]"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0891B2] py-2.5 text-sm font-semibold text-white hover:bg-[#0e7490]"
               >
                 <ShieldCheck className="h-4 w-4" /> Créer mon espace PMS gratuit
               </button>

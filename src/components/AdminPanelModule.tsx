@@ -180,7 +180,7 @@ export const AdminPanelModule: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-[#0F4C5C]" /> Espace Admin — Gestion Membres, Visites & Cloud
+            <ShieldCheck className="h-6 w-6 text-[#0891B2]" /> Espace Admin — Gestion Membres, Visites & Cloud
           </h1>
           <p className="text-sm text-slate-500">
             Supervision des entreprises inscrites, télémétrie d’usage, visites par appareil, exports et synchro Supabase.
@@ -196,7 +196,7 @@ export const AdminPanelModule: React.FC = () => {
           </button>
           <button
             onClick={exportMembersCsv}
-            className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+            className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
           >
             <FileSpreadsheet className="h-4 w-4" /> Export CSV
           </button>
@@ -214,7 +214,7 @@ export const AdminPanelModule: React.FC = () => {
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
             <span>Visites Site</span>
-            <Eye className="h-4 w-4 text-[#0F4C5C]" />
+            <Eye className="h-4 w-4 text-[#0891B2]" />
           </div>
           <div className="mt-2 text-3xl font-extrabold text-slate-900">{siteVisits.length}</div>
           <div className="mt-1 text-[11px] text-slate-500">
@@ -225,7 +225,7 @@ export const AdminPanelModule: React.FC = () => {
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
             <span>Membres</span>
-            <Users className="h-4 w-4 text-[#0F4C5C]" />
+            <Users className="h-4 w-4 text-[#0891B2]" />
           </div>
           <div className="mt-2 text-3xl font-extrabold text-slate-900">{totalMembers}</div>
           <div className="mt-1 text-xs text-emerald-700 font-medium">{activeMembers} actif(s) · 100% charte</div>
@@ -234,7 +234,7 @@ export const AdminPanelModule: React.FC = () => {
         <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
             <span>Chambres Réservées</span>
-            <BedDouble className="h-4 w-4 text-[#0F4C5C]" />
+            <BedDouble className="h-4 w-4 text-[#0891B2]" />
           </div>
           <div className="mt-2 text-3xl font-extrabold text-slate-900">{totalRoomsBooked}</div>
           <div className="mt-1 text-xs text-slate-400">Cumul espaces membres</div>
@@ -266,7 +266,7 @@ export const AdminPanelModule: React.FC = () => {
           title="Volume des ventes par membre"
           subtitle="Nombre total de prestations, nuitées et billets vendus"
           data={memberSalesChart}
-          color="#0F4C5C"
+          color="#0891B2"
         />
         <SimpleBarChart
           title="Modules les plus utilisés sur OpenTourismPMS"
@@ -280,7 +280,7 @@ export const AdminPanelModule: React.FC = () => {
       <div className="rounded-2xl border border-[#E2E8F0] bg-white shadow-xs overflow-hidden">
         <div className="border-b border-slate-100 px-5 py-4 flex items-center justify-between">
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-[#0F4C5C]" /> Annuaire des Membres, Rôles & Télémétrie
+            <Building2 className="h-4 w-4 text-[#0891B2]" /> Annuaire des Membres, Rôles & Télémétrie
           </h2>
         </div>
 
@@ -306,7 +306,7 @@ export const AdminPanelModule: React.FC = () => {
                       <div className="font-bold text-slate-900 flex items-center gap-1.5">
                         {m.companyName}
                         {currentMember.id === m.id && (
-                          <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-[#0F4C5C]">
+                          <span className="rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-[#0891B2]">
                             ACTIF
                           </span>
                         )}
@@ -337,7 +337,7 @@ export const AdminPanelModule: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 font-bold text-slate-900">{st?.roomsBookedCount ?? 0}</td>
                     <td className="px-4 py-3 font-semibold text-slate-700">{st?.itemsSoldCount ?? 0}</td>
-                    <td className="px-4 py-3 font-bold text-[#0F4C5C]">
+                    <td className="px-4 py-3 font-bold text-[#0891B2]">
                       {formatMoney(st?.totalRevenueEur ?? 0, state.currencyDisplay)}
                     </td>
                     <td className="px-4 py-3">
@@ -387,7 +387,7 @@ export const AdminPanelModule: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <Database className="h-4 w-4 text-[#0F4C5C]" /> Synchronisation Cloud Multi-Appareils (Supabase Gratuit)
+              <Database className="h-4 w-4 text-[#0891B2]" /> Synchronisation Cloud Multi-Appareils (Supabase Gratuit)
             </h3>
             <p className="text-xs text-slate-500">
               Branchez un projet Supabase gratuit pour centraliser les comptes membres, visites et statistiques entre
@@ -429,7 +429,7 @@ export const AdminPanelModule: React.FC = () => {
           </button>
           <button
             onClick={() => void handleSyncNow()}
-            className="flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0b3a47]"
+            className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0e7490]"
           >
             <RefreshCw className="h-3.5 w-3.5" /> Synchroniser maintenant
           </button>
@@ -443,7 +443,7 @@ export const AdminPanelModule: React.FC = () => {
           >
             {sqlCopied ? 'Script SQL copié !' : 'Copier le script SQL Supabase'}
           </button>
-          {syncMessage && <span className="text-xs font-semibold text-[#0F4C5C]">{syncMessage}</span>}
+          {syncMessage && <span className="text-xs font-semibold text-[#0891B2]">{syncMessage}</span>}
         </div>
       </div>
     </div>

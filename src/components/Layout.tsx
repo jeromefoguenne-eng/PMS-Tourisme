@@ -69,33 +69,29 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
     }
   };
 
+  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismpms.jpg`;
+
   const SidebarContent = () => (
-    <div className="flex h-full flex-col bg-[#0F4C5C] text-white">
+    <div className="flex h-full flex-col bg-white border-r border-slate-200 text-slate-800">
       {/* Logo (click to return to Landing Page) */}
       <button
         type="button"
         onClick={onGoHome}
         title="Retour à la page d’accueil"
-        className="flex w-full items-center gap-3 px-5 py-5 border-b border-white/10 text-left hover:bg-white/5 transition"
+        className="flex w-full items-center justify-center px-4 py-4 border-b border-slate-200 bg-white hover:bg-slate-50 transition"
       >
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-amber-400">
-          <Compass className="h-6 w-6" />
-        </div>
-        <div>
-          <div className="text-lg font-extrabold tracking-tight leading-none">{t.appTitle}</div>
-          <div className="text-xs text-teal-200 mt-0.5">{t.appSubtitle}</div>
-        </div>
+        <img src={logoUrl} alt="OpenTourismPMS" className="h-10 w-auto object-contain" />
       </button>
 
       {/* Role Switcher (No Admin escalation) */}
-      <div className="px-4 pt-4">
-        <div className="grid grid-cols-2 rounded-lg bg-black/20 p-1 text-xs font-semibold">
+      <div className="px-4 pt-3">
+        <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
           {(['student', 'teacher'] as UserRole[]).map((r) => (
             <button
               key={r}
               onClick={() => setRole(r)}
               className={`rounded-md py-1.5 transition ${
-                state.role === r ? 'bg-white text-[#0F4C5C] shadow-sm' : 'text-teal-100 hover:text-white'
+                state.role === r ? 'bg-white text-[#0891B2] shadow-xs' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               {t.roles[r]}
@@ -105,9 +101,9 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
       </div>
 
       {/* Mode Selector */}
-      <div className="px-4 pt-3 pb-3 border-b border-white/10">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-teal-200 mb-2">
-          <BookOpen className="h-3.5 w-3.5" />
+      <div className="px-4 pt-3 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-2">
+          <BookOpen className="h-3.5 w-3.5 text-[#0891B2]" />
           <span>{t.modes[state.mode]}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -118,9 +114,9 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
               className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
                 state.mode === m
                   ? m === 'exam'
-                    ? 'bg-amber-500 text-slate-950 font-semibold'
-                    : 'bg-teal-700 text-white ring-1 ring-white/40'
-                  : 'bg-black/20 text-teal-200 hover:bg-black/30'
+                    ? 'bg-[#F97316] text-white font-semibold'
+                    : 'bg-[#0891B2] text-white font-semibold'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
               {t.modes[m].replace('Mode ', '')}
@@ -140,7 +136,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
           const isCurriculum = id === 'curriculum';
           return (
             <React.Fragment key={id}>
-              {isCurriculum && <div className="my-2 border-t border-white/10" />}
+              {isCurriculum && <div className="my-2 border-t border-slate-100" />}
               <button
                 onClick={() => {
                   setActiveModule(id);
@@ -148,11 +144,11 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
                 }}
                 className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
                   isActive
-                    ? 'bg-white/15 text-white shadow-sm border-l-4 border-amber-400 pl-2'
-                    : 'text-teal-100 hover:bg-white/10 hover:text-white'
+                    ? 'bg-cyan-50 text-[#0891B2] font-bold border-l-4 border-[#F97316] pl-2'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 opacity-90" />
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#0891B2]' : 'text-slate-400'}`} />
                 <span className="truncate">{t.modules[id]}</span>
               </button>
             </React.Fragment>
@@ -161,16 +157,16 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
       </nav>
 
       {/* Footer info + Member Account Switcher */}
-      <div className="px-4 py-3 border-t border-white/10 text-[11px] text-teal-200/80 space-y-2">
+      <div className="px-4 py-3 border-t border-slate-200 text-[11px] space-y-2 bg-slate-50/70">
         <button
           onClick={() => setAuthModalOpen(true)}
-          className="flex w-full items-center gap-2 rounded-lg bg-white/10 px-2.5 py-2 text-left hover:bg-white/20 transition"
+          className="flex w-full items-center gap-2 rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-left hover:border-[#0891B2] transition"
         >
-          <UserCircle2 className="h-5 w-5 text-amber-400 shrink-0" />
+          <UserCircle2 className="h-5 w-5 text-[#F97316] shrink-0" />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-white truncate">{currentMember.companyName}</div>
-            <div className="text-[10px] text-teal-200 truncate">
-              {currentMember.ownerName} · Changer / S’inscrire
+            <div className="font-bold text-slate-900 truncate">{currentMember.companyName}</div>
+            <div className="text-[10px] text-slate-500 truncate">
+              {currentMember.ownerName} · Compte / Connexion
             </div>
           </div>
         </button>
@@ -217,7 +213,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
 
             {/* Simulated Clock Pill */}
             <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700">
-              <Clock className="h-3.5 w-3.5 text-[#0F4C5C]" />
+              <Clock className="h-3.5 w-3.5 text-[#0891B2]" />
               <span className="font-mono font-semibold">{state.clock.date}</span>
               <span>·</span>
               <span className="font-mono">{state.clock.time}</span>
@@ -234,7 +230,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
               <button
                 onClick={advanceDay}
                 title="Avancer d'un jour"
-                className="ml-1 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#0F4C5C] border border-slate-200 hover:bg-teal-50"
+                className="ml-1 rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-[#0891B2] border border-slate-200 hover:bg-teal-50"
               >
                 {t.dashboard.advanceDay}
               </button>
@@ -251,10 +247,10 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
             {activeScenario && (
               <button
                 onClick={() => setActiveModule('curriculum')}
-                className="hidden md:flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0F4C5C] transition"
+                className="hidden md:flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0891B2] transition"
               >
-                <Users className="h-3.5 w-3.5 text-[#0F4C5C]" />
-                <span className="font-semibold text-[#0F4C5C]">{activeScenario.code} :</span>
+                <Users className="h-3.5 w-3.5 text-[#0891B2]" />
+                <span className="font-semibold text-[#0891B2]">{activeScenario.code} :</span>
                 <span className="max-w-[230px] truncate">
                   {state.language === 'fr' ? activeScenario.title : activeScenario.titleEn}
                 </span>
@@ -270,7 +266,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
                   key={c}
                   onClick={() => setCurrencyDisplay(c)}
                   className={`rounded-md px-2 py-1 transition ${
-                    state.currencyDisplay === c ? 'bg-white text-[#0F4C5C] shadow-sm font-semibold' : 'text-slate-600'
+                    state.currencyDisplay === c ? 'bg-white text-[#0891B2] shadow-sm font-semibold' : 'text-slate-600'
                   }`}
                 >
                   {c === 'BOTH' ? 'FCFA / €' : c === 'XOF' ? 'FCFA' : 'EUR'}
@@ -284,9 +280,9 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Sliders className="h-3.5 w-3.5 text-slate-400" />
-              <span className={state.language === 'fr' ? 'text-[#0F4C5C] underline' : 'text-slate-400'}>FR</span>
+              <span className={state.language === 'fr' ? 'text-[#0891B2] underline' : 'text-slate-400'}>FR</span>
               <span className="text-slate-300">|</span>
-              <span className={state.language === 'en' ? 'text-[#0F4C5C] underline' : 'text-slate-400'}>EN</span>
+              <span className={state.language === 'en' ? 'text-[#0891B2] underline' : 'text-slate-400'}>EN</span>
             </button>
 
             {/* Reset button */}
