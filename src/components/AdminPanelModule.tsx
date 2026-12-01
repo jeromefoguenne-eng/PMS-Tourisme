@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
-  BedDouble,
   Building2,
+  CalendarCheck,
   CheckCircle2,
   Copy,
   Database,
@@ -51,8 +51,8 @@ export const AdminPanelModule: React.FC = () => {
 
   const totalMembers = members.length;
   const activeMembers = members.filter((m) => m.status === 'active').length;
-  const totalRoomsBooked = visibleMembers.reduce(
-    (s, m) => s + (memberStats[m.id]?.roomsBookedCount ?? 0),
+  const totalReservationsCount = visibleMembers.reduce(
+    (s, m) => s + (memberStats[m.id]?.reservationsCount ?? 0),
     0
   );
   const totalItemsSold = visibleMembers.reduce(
@@ -159,7 +159,7 @@ export const AdminPanelModule: React.FC = () => {
       globalSummary: {
         totalMembers,
         activeMembers,
-        totalRoomsBooked,
+        totalReservationsCount,
         totalItemsSold,
         totalRevenueEur,
         totalSiteVisits: siteVisits.length,
@@ -206,7 +206,7 @@ export const AdminPanelModule: React.FC = () => {
             <ShieldCheck className="h-5 w-5 text-[#0891B2]" /> Espace Administrateur — Statistiques, Visites & Comptes
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Statistiques globales tourisme & hébergement, gestion des membres, e-mails et synchronisation Supabase.
+            Statistiques globales tourisme & loisirs, gestion des membres, e-mails et synchronisation Supabase.
           </p>
         </div>
 
@@ -292,11 +292,11 @@ export const AdminPanelModule: React.FC = () => {
 
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
               <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                <span>Chambres Réservées</span>
-                <BedDouble className="h-4 w-4 text-[#0891B2]" />
+                <span>Réservations</span>
+                <CalendarCheck className="h-4 w-4 text-[#0891B2]" />
               </div>
-              <div className="mt-2 text-3xl font-extrabold text-slate-900">{totalRoomsBooked}</div>
-              <div className="mt-1 text-xs text-slate-400">Cumul hébergements</div>
+              <div className="mt-2 text-3xl font-extrabold text-slate-900">{totalReservationsCount}</div>
+              <div className="mt-1 text-xs text-slate-400">Visites, circuits & activités</div>
             </div>
 
             <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs">
@@ -322,7 +322,7 @@ export const AdminPanelModule: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <SimpleBarChart
               title="Volume des ventes par membre"
-              subtitle="Prestations touristiques, nuitées et billets vendus"
+              subtitle="Prestations touristiques et billets vendus"
               data={memberSalesChart}
               color="#0891B2"
             />
@@ -352,7 +352,7 @@ export const AdminPanelModule: React.FC = () => {
                   <th className="px-4 py-3">Entreprise & Gérant</th>
                   <th className="px-4 py-3">Rôle</th>
                   <th className="px-4 py-3">Charte</th>
-                  <th className="px-4 py-3">Chambres</th>
+                  <th className="px-4 py-3">Réservations</th>
                   <th className="px-4 py-3">Ventes</th>
                   <th className="px-4 py-3">Chiffre d’affaires</th>
                   <th className="px-4 py-3">Actions Admin</th>
@@ -396,7 +396,7 @@ export const AdminPanelModule: React.FC = () => {
                           <span className="text-rose-600 font-semibold">Non</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-900">{st?.roomsBookedCount ?? 0}</td>
+                      <td className="px-4 py-3 font-bold text-slate-900">{st?.reservationsCount ?? 0}</td>
                       <td className="px-4 py-3 font-semibold text-slate-700">{st?.itemsSoldCount ?? 0}</td>
                       <td className="px-4 py-3 font-bold text-[#0891B2]">
                         {formatMoney(st?.totalRevenueEur ?? 0, state.currencyDisplay)}

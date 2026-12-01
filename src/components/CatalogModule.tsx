@@ -443,7 +443,7 @@ export const CatalogModule: React.FC = () => {
                 <Receipt className="h-5 w-5 text-[#0891B2]" /> Facturation Modulaire & Règles Fiscales
               </h3>
               <p className="text-xs text-slate-500">
-                Personnalisez la numérotation, les taxes (TVA, taxe de séjour, frais de service), acomptes et moyens de paiement.
+                Personnalisez la numérotation, les taxes (TVA, taxe touristique, frais de service), acomptes et moyens de paiement.
               </p>
             </div>
           </div>
@@ -553,7 +553,7 @@ export const CatalogModule: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Taxe de séjour / nuit / adulte (€)</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">Taxe touristique / unité (€)</label>
               <input
                 type="number"
                 step="0.5"

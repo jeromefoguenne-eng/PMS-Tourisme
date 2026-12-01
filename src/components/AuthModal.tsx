@@ -185,7 +185,7 @@ export const AuthModal: React.FC = () => {
                   <input
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Ex: Office de Tourisme / Hôtel..."
+                    placeholder="Ex: Office de Tourisme / Agence..."
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     required
                   />
@@ -198,10 +198,10 @@ export const AuthModal: React.FC = () => {
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
                     <option value="agency">Agence réceptive / Office de tourisme</option>
-                    <option value="resort">Hôtel / Écolodge / Station</option>
                     <option value="park">Parc naturel / Site touristique</option>
                     <option value="museum">Musée / Centre culturel</option>
                     <option value="cruise">Croisière / Excursions fluviales</option>
+                    <option value="resort">Domaine de loisirs / Station</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -261,14 +261,14 @@ export const AuthModal: React.FC = () => {
                 <div className="h-24 overflow-y-auto rounded-lg bg-white p-3 text-[11px] text-slate-700 leading-relaxed border border-amber-100 space-y-1.5">
                   <p>
                     <strong>1. Accès libre et open-source :</strong> OpenTourismPMS est mis à disposition gratuitement
-                    pour les professionnels du tourisme, de l’hôtellerie et les établissements de formation.
+                    pour les professionnels du tourisme, des loisirs et les établissements de formation.
                   </p>
                   <p>
                     <strong>2. Partage des statistiques avec le propriétaire du site :</strong> En contrepartie de la
                     mise à disposition gratuite de cet outil en ligne, le membre accepte expressément que ses{' '}
                     <strong>statistiques d’utilisation et d’activité</strong> soient collectées et consultables par
-                    l’administrateur / propriétaire de la plateforme : nombre de chambres et prestations réservées,
-                    chiffre d’affaires généré, volume d’éléments vendus, modules utilisés et fréquence d’usage.
+                    l’administrateur / propriétaire de la plateforme : nombre de prestations réservées,
+                    chiffre d’affaires généré, volume de billets et circuits vendus, modules utilisés et fréquence d’usage.
                   </p>
                   <p>
                     <strong>3. Finalité et confidentialité :</strong> Ces statistiques servent exclusivement au pilotage
@@ -286,7 +286,7 @@ export const AuthModal: React.FC = () => {
                   />
                   <span>
                     J’ai lu et j’accepte la Charte OpenTourismPMS, notamment le partage de mes statistiques
-                    d’utilisation (chambres réservées, CA, ventes) avec le propriétaire du site.
+                    d’utilisation (réservations, CA, ventes) avec le propriétaire du site.
                   </span>
                 </label>
               </div>

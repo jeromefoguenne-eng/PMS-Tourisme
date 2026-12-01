@@ -102,7 +102,7 @@ export const ProjectsHubView: React.FC = () => {
     {
       num: 2,
       title: '2. Personnaliser tarifs, activités & billetterie',
-      desc: 'Ajoutez vos propres visites, chambres ou billets, modifiez les prix et vos créneaux horaires.',
+      desc: 'Ajoutez vos propres visites, activités, circuits ou billets, modifiez les prix et vos créneaux horaires.',
       actionLabel: 'Modifier le catalogue',
       target: 'catalog' as ModuleId,
     },
@@ -295,7 +295,7 @@ export const ProjectsHubView: React.FC = () => {
             <FolderPlus className="h-4 w-4 text-[#0891B2]" /> Créer un nouveau projet
           </h3>
           <p className="text-xs text-slate-500">
-            Idéal pour gérer un nouvel office de tourisme, un hôtel, un parc ou une agence distincte.
+            Idéal pour gérer un nouvel office de tourisme, un parc, un musée ou une agence distincte.
           </p>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Nom du projet / établissement</label>
@@ -315,10 +315,10 @@ export const ProjectsHubView: React.FC = () => {
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
             >
               <option value="agency">Office de tourisme / Agence réceptive</option>
-              <option value="resort">Hôtel / Écolodge / Résidence</option>
               <option value="park">Parc de loisirs / Site naturel</option>
               <option value="museum">Musée / Monument</option>
               <option value="cruise">Croisière / Activités nautiques</option>
+              <option value="resort">Domaine de loisirs / Station</option>
             </select>
           </div>
           <div className="grid grid-cols-2 gap-3">

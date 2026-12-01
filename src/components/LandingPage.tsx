@@ -103,15 +103,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
       <section className="bg-gradient-to-b from-white via-cyan-50/30 to-white border-b border-slate-100 pt-12 pb-16 px-4 sm:px-6">
         <div className="mx-auto max-w-6xl text-center space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3.5 py-1 text-xs font-semibold text-[#EA580C] border border-orange-200">
-            <Sparkles className="h-3.5 w-3.5" /> Plateforme Tout-en-Un · Tourisme, Hôtellerie & Formation
+            <Sparkles className="h-3.5 w-3.5" /> Plateforme Tout-en-Un · Tourisme, Loisirs & Formation
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
             Pilotez votre activité <span className="text-[#0891B2]">touristique</span> en toute{' '}
             <span className="text-[#F97316]">simplicité</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
-            Réservations, chambres, circuits, billetterie QR, facturation modulaire, gestion d’équipe et simulateur
-            GDS Amadeus — accessible gratuitement en ligne pour les professionnels et les écoles.
+            Réservations, visites, circuits, billetterie QR, facturation modulaire, gestion d’équipe et simulateur
+            GDS — accessible gratuitement en ligne pour les acteurs du tourisme et les écoles.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -157,8 +157,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
             </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Facturation modulaire (TVA, taxe de
-                séjour, acomptes)
+                <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Facturation modulaire (TVA, frais de
+                dossier, acomptes)
               </li>
               <li className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Contrôle d’accès QR & clôture de caisse
@@ -194,8 +194,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
               Un seul compte pour gérer tous vos établissements et vos équipes
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Créez autant de projets que nécessaire (offices de tourisme, hôtels, agences), déléguez des accès précis à
-              votre personnel et formez vos équipes sur un véritable terminal GDS type Amadeus.
+              Créez autant de projets que nécessaire (offices de tourisme, parcs, musées, agences), déléguez des accès
+              précis à votre personnel et formez vos équipes sur un véritable terminal GDS.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -324,10 +324,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     >
                       <option value="agency">Office de tourisme / Agence réceptive</option>
-                      <option value="resort">Hôtel / Écolodge / Station</option>
                       <option value="park">Parc naturel / Site touristique</option>
                       <option value="museum">Musée / Centre culturel</option>
                       <option value="cruise">Croisière / Excursions</option>
+                      <option value="resort">Domaine de loisirs / Station</option>
                     </select>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -413,7 +413,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
 
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-200 bg-white py-5 px-4 text-center text-xs text-slate-500">
-        OpenTourismPMS · Plateforme Tourisme, Hôtellerie & Formation
+        OpenTourismPMS · Plateforme Tourisme, Loisirs & Formation
       </footer>
     </div>
   );
