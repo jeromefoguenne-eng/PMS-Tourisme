@@ -15,6 +15,7 @@ export type ModuleId =
   | 'ticketing'
   | 'gds'
   | 'reports'
+  | 'staff_team'
   | 'curriculum'
   | 'admin_panel';
 
@@ -120,6 +121,8 @@ export interface MemberAccount {
   charterAcceptedAt: string;
   createdAt: string;
   lastActiveAt: string;
+  employerId?: string;
+  employerProjectId?: string;
 }
 
 export interface MemberUsageStats {

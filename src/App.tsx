@@ -12,6 +12,7 @@ import { Layout } from './components/Layout';
 import { ProjectsHubView } from './components/ProjectsHubView';
 import { ReportsModule } from './components/ReportsModule';
 import { ReservationsModule } from './components/ReservationsModule';
+import { StaffManagementModule } from './components/StaffManagementModule';
 import { TicketingModule } from './components/TicketingModule';
 import { TourismInfoModule } from './components/TourismInfoModule';
 import { PmsProvider, usePms } from './store/PmsContext';
@@ -40,6 +41,8 @@ const ModuleRouter: React.FC = () => {
       return <GdsModule />;
     case 'reports':
       return <ReportsModule />;
+    case 'staff_team':
+      return currentMember.employerId ? <DashboardView /> : <StaffManagementModule />;
     case 'curriculum':
       return <CurriculumModule />;
     case 'admin_panel':

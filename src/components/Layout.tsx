@@ -36,6 +36,7 @@ const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'ticketing', icon: Ticket },
   { id: 'gds', icon: Terminal },
   { id: 'reports', icon: BarChart3 },
+  { id: 'staff_team', icon: Users },
   { id: 'curriculum', icon: GraduationCap },
   { id: 'admin_panel', icon: ShieldCheck },
 ];
@@ -130,6 +131,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
         {NAV_ITEMS.filter(({ id }) => {
           if (id === 'admin_panel' && currentMember.role !== 'admin') return false;
+          if (currentMember.employerId && (id === 'projects_hub' || id === 'staff_team')) return false;
           if (activeStaff && id !== 'projects_hub' && !activeStaff.allowedModules.includes(id)) return false;
           return true;
         }).map(({ id, icon: Icon }) => {

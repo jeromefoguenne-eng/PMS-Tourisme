@@ -77,6 +77,13 @@ interface PmsContextValue {
   selectProject: (projectId: string) => void;
   deleteProject: (projectId: string) => void;
   addStaffMember: (staff: Omit<StaffMember, 'id' | 'addedAt'>) => void;
+  createStaffAccount: (payload: {
+    name: string;
+    email: string;
+    password: string;
+    jobTitle: string;
+    allowedModules: ModuleId[];
+  }) => Promise<{ ok: boolean; error?: string }>;
   updateStaffPermissions: (staffId: string, allowedModules: ModuleId[]) => void;
   toggleStaffActive: (staffId: string) => void;
   removeStaffMember: (staffId: string) => void;
@@ -100,6 +107,7 @@ interface PmsContextValue {
   updateOrganization: (org: Organization) => void;
   addProduct: (prod: Omit<Product, 'id' | 'bookedCount'>) => void;
   updateProduct: (prod: Product) => void;
+  updateProductFill: (productId: string, bookedCount: number, capacity?: number) => void;
   deleteProduct: (id: string) => void;
   toggleProductActive: (id: string) => void;
   addPromoCode: (promo: PromoCode) => void;
@@ -132,40 +140,55 @@ interface PmsContextValue {
 
 const PmsContext = createContext<PmsContextValue | null>(null);
 
-function ensureMemberProjects(member: MemberAccount): { projects: ProjectMeta[]; activeId: string } {
+function ensureMemberProjects(member: MemberAccount, allMembers: MemberAccount[]): { projects: ProjectMeta[]; activeId: string; ownerId: string } {
+  const ownerId = member.employerId ?? member.id;
+  const ownerMember = allMembers.find((m) => m.id === ownerId) ?? member;
   try {
-    const raw = localStorage.getItem(projectsListKey(member.id));
+    const raw = localStorage.getItem(projectsListKey(ownerId));
     if (raw) {
       const list = JSON.parse(raw) as ProjectMeta[];
       if (Array.isArray(list) && list.length > 0) {
-        const savedActive = localStorage.getItem(activeProjectKey(member.id));
+        if (member.employerProjectId && list.some((p) => p.id === member.employerProjectId)) {
+          return { projects: list, activeId: member.employerProjectId, ownerId };
+        }
+        const savedActive = localStorage.getItem(activeProjectKey(ownerId));
         const activeId = list.some((p) => p.id === savedActive) ? savedActive! : list[0].id;
-        return { projects: list, activeId };
+        return { projects: list, activeId, ownerId };
       }
     }
   } catch {
     // ignore
   }
   const defaultProj: ProjectMeta = {
-    id: `proj-${member.id}-1`,
-    name: member.companyName,
-    type: member.companyType,
+    id: `proj-${ownerId}-1`,
+    name: ownerMember.companyName,
+    type: ownerMember.companyType,
     city: 'Ville principale',
-    country: member.country,
-    createdAt: member.createdAt,
+    country: ownerMember.country,
+    createdAt: ownerMember.createdAt,
     staff: [],
   };
-  localStorage.setItem(projectsListKey(member.id), JSON.stringify([defaultProj]));
-  localStorage.setItem(activeProjectKey(member.id), defaultProj.id);
-  return { projects: [defaultProj], activeId: defaultProj.id };
+  localStorage.setItem(projectsListKey(ownerId), JSON.stringify([defaultProj]));
+  localStorage.setItem(activeProjectKey(ownerId), defaultProj.id);
+  return { projects: [defaultProj], activeId: defaultProj.id, ownerId };
 }
 
-function loadProjectWorkspace(member: MemberAccount, project: ProjectMeta): PmsState {
+function loadProjectWorkspace(member: MemberAccount, project: ProjectMeta, ownerId: string): PmsState {
   try {
-    const raw = localStorage.getItem(projectWsKey(member.id, project.id));
+    const raw = localStorage.getItem(projectWsKey(ownerId, project.id));
     if (raw) {
       const parsed = JSON.parse(raw) as PmsState;
-      if (parsed.organization && parsed.products) return parsed;
+      if (parsed.organization && parsed.products) {
+        if (member.employerId) {
+          const staffRec = (project.staff ?? parsed.staff ?? []).find(
+            (s) => s.email.toLowerCase() === member.email.toLowerCase()
+          );
+          if (staffRec && staffRec.allowedModules.length > 0 && !staffRec.allowedModules.includes(parsed.activeModule)) {
+            parsed.activeModule = staffRec.allowedModules[0];
+          }
+        }
+        return parsed;
+      }
     }
   } catch {
     // ignore
@@ -202,13 +225,16 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const currentMember = members.find((m) => m.id === currentMemberId) ?? members.find((m) => m.role !== 'admin') ?? members[0];
 
-  const initialProjInfo = ensureMemberProjects(currentMember);
+  const initialProjInfo = ensureMemberProjects(currentMember, members);
   const [projects, setProjects] = useState<ProjectMeta[]>(initialProjInfo.projects);
   const [activeProjectId, setActiveProjectId] = useState<string>(initialProjInfo.activeId);
   const [activeStaffId, setActiveStaffId] = useState<string | null>(null);
 
+  const workspaceOwnerId = currentMember.employerId ?? currentMember.id;
   const activeProjectMeta = projects.find((p) => p.id === activeProjectId) ?? projects[0];
-  const [state, setState] = useState<PmsState>(() => loadProjectWorkspace(currentMember, activeProjectMeta));
+  const [state, setState] = useState<PmsState>(() =>
+    loadProjectWorkspace(currentMember, activeProjectMeta, workspaceOwnerId)
+  );
 
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(0);
@@ -276,20 +302,20 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     try {
-      localStorage.setItem(projectsListKey(currentMember.id), JSON.stringify(projects));
-      localStorage.setItem(activeProjectKey(currentMember.id), activeProjectId);
+      localStorage.setItem(projectsListKey(workspaceOwnerId), JSON.stringify(projects));
+      localStorage.setItem(activeProjectKey(workspaceOwnerId), activeProjectId);
     } catch {
       // ignore
     }
-  }, [projects, activeProjectId, currentMember.id]);
+  }, [projects, activeProjectId, workspaceOwnerId]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(projectWsKey(currentMember.id, activeProjectId), JSON.stringify(state));
+      localStorage.setItem(projectWsKey(workspaceOwnerId, activeProjectId), JSON.stringify(state));
     } catch {
       // ignore
     }
-  }, [state, currentMember.id, activeProjectId]);
+  }, [state, workspaceOwnerId, activeProjectId]);
 
   // Sync live metrics into memberStats
   useEffect(() => {
@@ -366,11 +392,11 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentMemberId(member.id);
     setIsAuthenticated(true);
     setActiveStaffId(null);
-    const info = ensureMemberProjects(member);
+    const info = ensureMemberProjects(member, members);
     setProjects(info.projects);
     setActiveProjectId(info.activeId);
     const proj = info.projects.find((p) => p.id === info.activeId) ?? info.projects[0];
-    setState(loadProjectWorkspace(member, proj));
+    setState(loadProjectWorkspace(member, proj, info.ownerId));
     setAuthModalOpen(false);
   };
 
@@ -457,12 +483,12 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem(CURRENT_MEMBER_KEY);
     setIsAuthenticated(false);
     setActiveStaffId(null);
-    const fallback = members.find((m) => m.role !== 'admin') ?? members[0];
+    const fallback = members.find((m) => m.role !== 'admin' && !m.employerId) ?? members[0];
     setCurrentMemberId(fallback.id);
-    const info = ensureMemberProjects(fallback);
+    const info = ensureMemberProjects(fallback, members);
     setProjects(info.projects);
     setActiveProjectId(info.activeId);
-    setState(loadProjectWorkspace(fallback, info.projects[0]));
+    setState(loadProjectWorkspace(fallback, info.projects[0], info.ownerId));
   };
 
   const createProject = (name: string, type: OrganizationType, city: string, country: string) => {
@@ -490,7 +516,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!target) return;
     setActiveProjectId(target.id);
     setActiveStaffId(null);
-    setState(loadProjectWorkspace(currentMember, target));
+    setState(loadProjectWorkspace(currentMember, target, workspaceOwnerId));
   };
 
   const deleteProject = (projectId: string) => {
@@ -498,14 +524,71 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       alert('Vous devez conserver au moins un projet actif.');
       return;
     }
-    localStorage.removeItem(projectWsKey(currentMember.id, projectId));
+    localStorage.removeItem(projectWsKey(workspaceOwnerId, projectId));
     const remaining = projects.filter((p) => p.id !== projectId);
     setProjects(remaining);
     if (activeProjectId === projectId) {
       setActiveProjectId(remaining[0].id);
       setActiveStaffId(null);
-      setState(loadProjectWorkspace(currentMember, remaining[0]));
+      setState(loadProjectWorkspace(currentMember, remaining[0], workspaceOwnerId));
     }
+  };
+
+  const createStaffAccount = async (payload: {
+    name: string;
+    email: string;
+    password: string;
+    jobTitle: string;
+    allowedModules: ModuleId[];
+  }): Promise<{ ok: boolean; error?: string }> => {
+    const pwdErr = validatePasswordStrength(payload.password);
+    if (pwdErr) return { ok: false, error: pwdErr };
+    const emailClean = payload.email.trim().toLowerCase();
+    if (members.some((m) => m.email.toLowerCase() === emailClean)) {
+      return { ok: false, error: 'Un compte existe déjà avec cet e-mail.' };
+    }
+
+    const now = new Date().toISOString().slice(0, 10);
+    const passwordHash = await hashPassword(emailClean, payload.password);
+    const staffMemberAccount: MemberAccount = {
+      id: `mem-stf-${Date.now()}`,
+      email: payload.email.trim(),
+      password: passwordHash,
+      ownerName: payload.name.trim(),
+      companyName: activeProjectMeta.name,
+      companyType: activeProjectMeta.type,
+      country: activeProjectMeta.country,
+      role: 'member',
+      status: 'active',
+      charterAccepted: true,
+      charterAcceptedAt: now,
+      createdAt: now,
+      lastActiveAt: now,
+      employerId: workspaceOwnerId,
+      employerProjectId: activeProjectId,
+    };
+
+    const newStaff: StaffMember = {
+      id: `stf-${Date.now()}`,
+      name: payload.name.trim(),
+      email: payload.email.trim(),
+      jobTitle: payload.jobTitle.trim() || 'Collaborateur',
+      allowedModules: payload.allowedModules.length > 0 ? payload.allowedModules : ['dashboard'],
+      active: true,
+      addedAt: now,
+    };
+
+    setMembers((prev) => [...prev, staffMemberAccount]);
+    setProjects((prev) =>
+      prev.map((p) => (p.id === activeProjectId ? { ...p, staff: [...p.staff, newStaff] } : p))
+    );
+    setState((prev) => ({
+      ...prev,
+      staff: [...prev.staff, newStaff],
+      logs: [makeLog(prev, 'Création compte employé', `${newStaff.name} (${newStaff.email})`), ...prev.logs],
+    }));
+
+    return { ok: true };
   };
 
   const addStaffMember = (staff: Omit<StaffMember, 'id' | 'addedAt'>) => {
@@ -571,9 +654,17 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  const activeStaff = activeStaffId
-    ? activeProjectMeta.staff.find((s) => s.id === activeStaffId) ?? null
+  const loggedInStaffRecord = currentMember.employerId
+    ? (activeProjectMeta.staff ?? state.staff ?? []).find(
+        (s) => s.email.toLowerCase() === currentMember.email.toLowerCase()
+      ) ?? null
     : null;
+
+  const activeStaff = loggedInStaffRecord
+    ? loggedInStaffRecord
+    : activeStaffId
+      ? activeProjectMeta.staff.find((s) => s.id === activeStaffId) ?? null
+      : null;
 
   const toggleMemberStatus = (memberId: string) => {
     if (currentMember.role !== 'admin') return;
@@ -759,6 +850,21 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       products: prev.products.map((p) => (p.id === prod.id ? prod : p)),
       logs: [makeLog(prev, 'Modification produit/tarif', `${prod.code} - ${prod.basePriceEur} €`), ...prev.logs],
+    }));
+
+  const updateProductFill = (productId: string, bookedCount: number, capacity?: number) =>
+    setState((prev) => ({
+      ...prev,
+      products: prev.products.map((p) =>
+        p.id === productId
+          ? {
+              ...p,
+              capacity: capacity !== undefined ? Math.max(1, capacity) : p.capacity,
+              bookedCount: Math.max(0, Math.min(capacity !== undefined ? Math.max(1, capacity) : p.capacity, bookedCount)),
+            }
+          : p
+      ),
+      logs: [makeLog(prev, 'Ajustement taux de remplissage', `Produit ${productId} → ${bookedCount} réservés`), ...prev.logs],
     }));
 
   const deleteProduct = (id: string) =>
@@ -1202,6 +1308,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectProject,
         deleteProject,
         addStaffMember,
+        createStaffAccount,
         updateStaffPermissions,
         toggleStaffActive,
         removeStaffMember,
@@ -1225,6 +1332,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateOrganization,
         addProduct,
         updateProduct,
+        updateProductFill,
         deleteProduct,
         toggleProductActive,
         addPromoCode,

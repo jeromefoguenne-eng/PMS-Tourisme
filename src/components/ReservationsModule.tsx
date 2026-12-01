@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2, CreditCard, FileText, Plus, QrCode, XCircle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertCircle, CalendarRange, CheckCircle2, CreditCard, FileText, Plus, QrCode, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePms } from '../store/PmsContext';
 import { calculateReservationTotals, formatMoney } from '../utils/currency';
 
 export const ReservationsModule: React.FC = () => {
-  const { state, createReservation, updateReservationStatus, resolveReservationClaim } = usePms();
+  const { state, createReservation, updateReservationStatus, resolveReservationClaim, updateProductFill } = usePms();
 
   const [productId, setProductId] = useState(state.products[0]?.id ?? '');
   const [clientName, setClientName] = useState('');
@@ -78,13 +78,121 @@ export const ReservationsModule: React.FC = () => {
   const voucherRes = state.reservations.find((r) => r.reference === voucherModalRef);
   const invoiceRes = state.reservations.find((r) => r.reference === invoiceModalRef);
 
+  const timelineDays = useMemo(() => {
+    const base = new Date(state.clock.date + 'T12:00:00');
+    return Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      return {
+        iso: d.toISOString().slice(0, 10),
+        label: d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+      };
+    });
+  }, [state.clock.date]);
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">2. Réservations & Relation Client</h1>
+        <h1 className="text-2xl font-bold text-slate-900">2. Réservations, Timeline & Relation Client</h1>
         <p className="text-sm text-slate-500">
-          Prise de réservation guichet/en ligne, gestion des capacités, listes d’attente, vouchers et réclamations.
+          Timeline des capacités, ajustement du taux de remplissage, prise de réservation, vouchers QR et factures.
         </p>
+      </div>
+
+      {/* Interactive Timeline & Fill Rate Editor */}
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+            <CalendarRange className="h-4 w-4 text-[#0891B2]" /> Timeline & Ajustement du Taux de Remplissage
+          </h2>
+          <span className="text-xs text-slate-400">
+            Modifiez directement les places occupées, la capacité ou le curseur (%)
+          </span>
+        </div>
+
+        {state.products.filter((p) => p.active).length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400">
+            Aucune activité configurée. Ajoutez vos produits dans le module 1 (Paramétrage & Catalogue).
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs min-w-[760px]">
+              <thead className="border-b border-slate-200 text-slate-500 uppercase">
+                <tr>
+                  <th className="py-2 pr-3 w-56">Activité / Prestation</th>
+                  {timelineDays.map((d) => (
+                    <th key={d.iso} className="py-2 px-2 text-center font-mono text-[11px]">
+                      {d.label}
+                    </th>
+                  ))}
+                  <th className="py-2 pl-3 w-64">Taux de remplissage (Modifiable)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {state.products
+                  .filter((p) => p.active)
+                  .map((prod) => {
+                    const pct = Math.min(100, Math.round((prod.bookedCount / Math.max(1, prod.capacity)) * 100));
+                    const isFull = prod.bookedCount >= prod.capacity;
+                    return (
+                      <tr key={prod.id}>
+                        <td className="py-3 pr-3">
+                          <div className="font-bold text-slate-900 truncate max-w-[210px]">{prod.name}</div>
+                          <div className="font-mono text-[10px] text-[#0891B2]">{prod.code}</div>
+                        </td>
+                        <td colSpan={6} className="py-3 px-2">
+                          <div className="h-7 w-full rounded-lg bg-slate-100 overflow-hidden relative flex items-center">
+                            <div
+                              className={`h-full rounded-lg flex items-center px-3 text-[11px] font-bold text-white transition-all ${
+                                isFull ? 'bg-[#F97316]' : 'bg-[#0891B2]'
+                              }`}
+                              style={{ width: `${Math.max(8, pct)}%` }}
+                            >
+                              {pct}% ({prod.bookedCount}/{prod.capacity} pax)
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 pl-3">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={pct}
+                              onChange={(e) => {
+                                const targetPct = Number(e.target.value);
+                                const nextBooked = Math.round((targetPct / 100) * prod.capacity);
+                                updateProductFill(prod.id, nextBooked);
+                              }}
+                              className="w-24 accent-[#0891B2] cursor-pointer"
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              max={prod.capacity}
+                              value={prod.bookedCount}
+                              onChange={(e) => updateProductFill(prod.id, Number(e.target.value))}
+                              title="Places occupées"
+                              className="w-12 rounded border border-slate-200 px-1.5 py-1 text-center font-bold"
+                            />
+                            <span className="text-slate-400">/</span>
+                            <input
+                              type="number"
+                              min={1}
+                              value={prod.capacity}
+                              onChange={(e) => updateProductFill(prod.id, prod.bookedCount, Number(e.target.value))}
+                              title="Capacité max"
+                              className="w-12 rounded border border-slate-200 px-1.5 py-1 text-center font-semibold"
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
