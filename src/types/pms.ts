@@ -1,7 +1,18 @@
 export type UserRole = 'student' | 'teacher' | 'admin';
 export type PedagogicalMode = 'learning' | 'exercise' | 'exam';
 export type Language = 'fr' | 'en';
-export type CurrencyDisplay = 'BOTH' | 'XOF' | 'EUR';
+export type CurrencyDisplay =
+  | 'BOTH'
+  | 'EUR'
+  | 'XOF'
+  | 'XAF'
+  | 'USD'
+  | 'GBP'
+  | 'CAD'
+  | 'CHF'
+  | 'MAD'
+  | 'TND'
+  | 'JPY';
 export type SeasonType = 'low' | 'mid' | 'high';
 
 export type ModuleId =

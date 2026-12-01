@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import { usePms } from '../store/PmsContext';
-import type { ModuleId, PedagogicalMode, SeasonType, UserRole } from '../types/pms';
+import type { CurrencyDisplay, ModuleId, PedagogicalMode, SeasonType, UserRole } from '../types/pms';
+import { SUPPORTED_CURRENCIES } from '../utils/currency';
 
 const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'projects_hub', icon: Briefcase },
@@ -262,20 +263,20 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Currency toggle */}
-            <div className="hidden sm:flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
-              {(['BOTH', 'XOF', 'EUR'] as const).map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCurrencyDisplay(c)}
-                  className={`rounded-md px-2 py-1 transition ${
-                    state.currencyDisplay === c ? 'bg-white text-[#0891B2] shadow-sm font-semibold' : 'text-slate-600'
-                  }`}
-                >
-                  {c === 'BOTH' ? 'FCFA / €' : c === 'XOF' ? 'FCFA' : 'EUR'}
-                </button>
+            {/* Currency selector (10 currencies + Dual FCFA/EUR) */}
+            <select
+              value={state.currencyDisplay}
+              onChange={(e) => setCurrencyDisplay(e.target.value as CurrencyDisplay)}
+              aria-label="Devise d'affichage"
+              className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#0891B2] focus:border-[#0891B2] focus:outline-none cursor-pointer"
+            >
+              <option value="BOTH">FCFA / EUR</option>
+              {SUPPORTED_CURRENCIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.label}
+                </option>
               ))}
-            </div>
+            </select>
 
             {/* Language toggle */}
             <button
