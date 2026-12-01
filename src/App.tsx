@@ -3,6 +3,7 @@ import { AdminPanelModule } from './components/AdminPanelModule';
 import { AuthModal } from './components/AuthModal';
 import { CatalogModule } from './components/CatalogModule';
 import { CircuitsModule } from './components/CircuitsModule';
+import { CrmModule } from './components/CrmModule';
 import { CurriculumModule } from './components/CurriculumModule';
 import { DashboardView } from './components/DashboardView';
 import { GdsModule } from './components/GdsModule';
@@ -27,6 +28,8 @@ const ModuleRouter: React.FC = () => {
       return <CatalogModule />;
     case 'reservations':
       return <ReservationsModule />;
+    case 'crm':
+      return <CrmModule />;
     case 'circuits':
       return <CircuitsModule />;
     case 'tourism_info':

@@ -1183,6 +1183,8 @@ export function createInitialPmsState(
     ],
     reservationSlots: ['09:00', '11:00', '14:00', '16:30'],
     staff: [],
+    clients: [],
+    campaigns: [],
     cashRegister: {
       id: `CASH-${today}`,
       openedAt: `${today} 08:30`,

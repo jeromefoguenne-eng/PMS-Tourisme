@@ -9,6 +9,7 @@ export type ModuleId =
   | 'dashboard'
   | 'catalog'
   | 'reservations'
+  | 'crm'
   | 'circuits'
   | 'tourism_info'
   | 'ticketing'
@@ -56,6 +57,30 @@ export interface StaffMember {
   allowedModules: ModuleId[];
   active: boolean;
   addedAt: string;
+}
+
+export interface CrmClient {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  segment: 'adult' | 'group' | 'resident' | 'vip';
+  loyaltyPoints: number;
+  totalSpentEur: number;
+  bookingsCount: number;
+  optInPromo: boolean;
+  notes?: string;
+  createdAt: string;
+}
+
+export interface PromoCampaign {
+  id: string;
+  subject: string;
+  promoCode?: string;
+  message: string;
+  targetSegment: string;
+  recipientCount: number;
+  sentAt: string;
 }
 
 export interface ProjectMeta {
@@ -381,6 +406,8 @@ export interface PmsState {
   ticketCategories: TicketCategoryConfig[];
   reservationSlots: string[];
   staff: StaffMember[];
+  clients: CrmClient[];
+  campaigns: PromoCampaign[];
   cashRegister: CashRegisterSession;
   gdsFlights: GdsFlight[];
   gdsHotels: GdsHotel[];

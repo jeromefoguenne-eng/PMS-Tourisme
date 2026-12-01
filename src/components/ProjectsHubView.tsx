@@ -19,6 +19,7 @@ const ASSIGNABLE_MODULES: { id: ModuleId; label: string }[] = [
   { id: 'dashboard', label: 'Tableau de bord' },
   { id: 'catalog', label: 'Catalogue, Tarifs & Facturation' },
   { id: 'reservations', label: 'Réservations' },
+  { id: 'crm', label: 'CRM Clients & Fidélité' },
   { id: 'circuits', label: 'Circuits & Forfaits' },
   { id: 'tourism_info', label: 'Office de Tourisme' },
   { id: 'ticketing', label: 'Billetterie & Caisse' },

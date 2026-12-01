@@ -30,6 +30,7 @@ const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'dashboard', icon: LayoutDashboard },
   { id: 'catalog', icon: Settings },
   { id: 'reservations', icon: CalendarCheck },
+  { id: 'crm', icon: Users },
   { id: 'circuits', icon: Map },
   { id: 'tourism_info', icon: Globe },
   { id: 'ticketing', icon: Ticket },

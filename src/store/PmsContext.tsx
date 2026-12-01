@@ -14,6 +14,7 @@ import {
 import type {
   ActionLog,
   Circuit,
+  CrmClient,
   CurrencyDisplay,
   Language,
   MemberAccount,
@@ -25,6 +26,7 @@ import type {
   PmsState,
   Product,
   ProjectMeta,
+  PromoCampaign,
   PromoCode,
   Reservation,
   ReservationStatus,
@@ -103,6 +105,10 @@ interface PmsContextValue {
   addPromoCode: (promo: PromoCode) => void;
   updateTicketCategories: (cats: TicketCategoryConfig[]) => void;
   updateReservationSlots: (slots: string[]) => void;
+  addCrmClient: (client: Omit<CrmClient, 'id' | 'createdAt' | 'bookingsCount' | 'totalSpentEur'>) => void;
+  updateCrmClient: (client: CrmClient) => void;
+  deleteCrmClient: (id: string) => void;
+  sendPromoCampaign: (campaign: Omit<PromoCampaign, 'id' | 'sentAt'>) => void;
   createReservation: (
     res: Omit<Reservation, 'id' | 'reference' | 'createdAt' | 'status' | 'voucherCode'>,
     forceWaitlist?: boolean
@@ -806,26 +812,104 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: state.clock.date,
     };
 
-    setState((prev) => ({
-      ...prev,
-      reservations: [created, ...prev.reservations],
-      products: prev.products.map((p) =>
-        p.id === res.productId && status !== 'waitlist' ? { ...p, bookedCount: p.bookedCount + pax } : p
-      ),
-      logs: [
-        makeLog(
-          prev,
-          `Nouvelle réservation (${status})`,
-          `${created.reference} — ${created.clientName} (${pax} pax)`,
-          overCap,
-          overCap ? 'Capacité dépassée : dossier basculé automatiquement en liste d’attente.' : undefined
+    setState((prev) => {
+      const clients = [...(prev.clients ?? [])];
+      const emailNorm = res.clientEmail.trim().toLowerCase();
+      const idx = clients.findIndex((c) => c.email.toLowerCase() === emailNorm && emailNorm !== 'client@example.com');
+      const earnedPts = Math.max(10, Math.round(res.totalEur / 5));
+
+      if (idx >= 0) {
+        clients[idx] = {
+          ...clients[idx],
+          name: res.clientName,
+          phone: res.clientPhone || clients[idx].phone,
+          bookingsCount: clients[idx].bookingsCount + 1,
+          totalSpentEur: Math.round((clients[idx].totalSpentEur + res.totalEur) * 100) / 100,
+          loyaltyPoints: clients[idx].loyaltyPoints + earnedPts,
+        };
+      } else if (emailNorm) {
+        clients.unshift({
+          id: `cli-${Date.now()}`,
+          name: res.clientName,
+          email: res.clientEmail.trim(),
+          phone: res.clientPhone.trim(),
+          segment: res.clientSegment === 'child' ? 'adult' : res.clientSegment,
+          loyaltyPoints: earnedPts,
+          totalSpentEur: res.totalEur,
+          bookingsCount: 1,
+          optInPromo: true,
+          createdAt: prev.clock.date,
+        });
+      }
+
+      return {
+        ...prev,
+        clients,
+        reservations: [created, ...prev.reservations],
+        products: prev.products.map((p) =>
+          p.id === res.productId && status !== 'waitlist' ? { ...p, bookedCount: p.bookedCount + pax } : p
         ),
-        ...prev.logs,
-      ],
-    }));
+        logs: [
+          makeLog(
+            prev,
+            `Nouvelle réservation (${status})`,
+            `${created.reference} — ${created.clientName} (${pax} pax)`,
+            overCap,
+            overCap ? 'Capacité dépassée : dossier basculé automatiquement en liste d’attente.' : undefined
+          ),
+          ...prev.logs,
+        ],
+      };
+    });
 
     return created;
   };
+
+  const addCrmClient = (client: Omit<CrmClient, 'id' | 'createdAt' | 'bookingsCount' | 'totalSpentEur'>) =>
+    setState((prev) => {
+      const created: CrmClient = {
+        ...client,
+        id: `cli-${Date.now()}`,
+        bookingsCount: 0,
+        totalSpentEur: 0,
+        createdAt: prev.clock.date,
+      };
+      return {
+        ...prev,
+        clients: [created, ...(prev.clients ?? [])],
+        logs: [makeLog(prev, 'Ajout client CRM', `${created.name} (${created.email})`), ...prev.logs],
+      };
+    });
+
+  const updateCrmClient = (client: CrmClient) =>
+    setState((prev) => ({
+      ...prev,
+      clients: (prev.clients ?? []).map((c) => (c.id === client.id ? client : c)),
+    }));
+
+  const deleteCrmClient = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      clients: (prev.clients ?? []).filter((c) => c.id !== id),
+      logs: [makeLog(prev, 'Suppression client CRM', id), ...prev.logs],
+    }));
+
+  const sendPromoCampaign = (campaign: Omit<PromoCampaign, 'id' | 'sentAt'>) =>
+    setState((prev) => {
+      const created: PromoCampaign = {
+        ...campaign,
+        id: `cmp-${Date.now()}`,
+        sentAt: `${prev.clock.date} ${prev.clock.time}`,
+      };
+      return {
+        ...prev,
+        campaigns: [created, ...(prev.campaigns ?? [])],
+        logs: [
+          makeLog(prev, 'Campagne promo CRM', `${created.subject} (${created.recipientCount} destinataires)`),
+          ...prev.logs,
+        ],
+      };
+    });
 
   const updateReservationStatus = (id: string, status: ReservationStatus) =>
     setState((prev) => {
@@ -1145,6 +1229,10 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addPromoCode,
         updateTicketCategories,
         updateReservationSlots,
+        addCrmClient,
+        updateCrmClient,
+        deleteCrmClient,
+        sendPromoCampaign,
         createReservation,
         updateReservationStatus,
         resolveReservationClaim,
