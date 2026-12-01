@@ -78,9 +78,9 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
         type="button"
         onClick={onGoHome}
         title="Retour à la page d’accueil"
-        className="flex w-full items-center justify-center px-4 py-4 border-b border-slate-200 bg-white hover:bg-slate-50 transition"
+        className="flex w-full items-center justify-center px-3 py-5 border-b border-slate-200 bg-white hover:bg-slate-50 transition"
       >
-        <img src={logoUrl} alt="OpenTourismPMS" className="h-10 w-auto object-contain" />
+        <img src={logoUrl} alt="OpenTourismPMS" className="h-14 w-auto object-contain" />
       </button>
 
       {/* Role Switcher (No Admin escalation) */}
@@ -202,7 +202,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
       {/* Main area */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
         {/* Top Header */}
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 py-2.5 no-print">
+        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-4 py-3.5 min-h-16 no-print">
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => setMobileMenuOpen(true)}

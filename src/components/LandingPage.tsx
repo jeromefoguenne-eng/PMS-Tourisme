@@ -70,16 +70,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
-      {/* Top Navbar (White dominant) */}
+      {/* Top Navbar (White dominant, generous height & large logo) */}
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-20 sm:h-24">
           <div className="flex items-center gap-3">
             <img
               src={logoUrl}
               alt="OpenTourismPMS"
-              className="h-10 w-auto object-contain"
+              className="h-14 sm:h-20 w-auto object-contain"
             />
-            <span className="hidden sm:inline-block rounded-full bg-cyan-50 px-2.5 py-0.5 text-[10px] font-bold text-[#0891B2] border border-cyan-100">
+            <span className="hidden md:inline-block rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-[#0891B2] border border-cyan-100">
               Open Source · Gratuit
             </span>
           </div>
