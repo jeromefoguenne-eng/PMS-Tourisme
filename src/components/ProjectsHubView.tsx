@@ -296,7 +296,8 @@ export const ProjectsHubView: React.FC = () => {
             <FolderPlus className="h-4 w-4 text-[#0891B2]" /> Créer un nouveau projet
           </h3>
           <p className="text-xs text-slate-500">
-            Idéal pour gérer un nouvel office de tourisme, un parc, un musée ou une agence distincte.
+            Votre 1er projet inclut des données d’exemple. Tout nouveau projet créé ici démarre <strong>vierge</strong>{' '}
+            et s’ouvre directement dans le module Paramétrage.
           </p>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Nom du projet / établissement</label>

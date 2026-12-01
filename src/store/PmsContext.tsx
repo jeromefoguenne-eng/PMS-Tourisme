@@ -475,7 +475,8 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString().slice(0, 10),
       staff: [],
     };
-    const ws = createInitialPmsState(newProj.name, newProj.type, newProj.country, newProj.city);
+    // Every newly created project starts blank (isBlank = true) so the user configures it from scratch
+    const ws = createInitialPmsState(newProj.name, newProj.type, newProj.country, newProj.city, true);
     ws.studentName = currentMember.ownerName;
     localStorage.setItem(projectWsKey(currentMember.id, newProj.id), JSON.stringify(ws));
     setProjects((prev) => [...prev, newProj]);

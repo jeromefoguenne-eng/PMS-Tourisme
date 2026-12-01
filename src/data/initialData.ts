@@ -1105,15 +1105,26 @@ export function createInitialPmsState(
   companyName = 'Mon Entreprise Tourisme',
   companyType: 'agency' | 'park' | 'museum' | 'resort' | 'cruise' = 'agency',
   country = 'International',
-  city = 'Ville principale'
+  city = 'Ville principale',
+  isBlank = false
 ): PmsState {
   const today = new Date().toISOString().slice(0, 10);
+  const baseBilling = createDefaultBillingSettings(companyName);
+  const blankBilling: BillingSettings = {
+    ...baseBilling,
+    taxId: '',
+    address: '',
+    email: '',
+    phone: '',
+    footerNote: '',
+  };
+
   return {
     role: 'student',
     mode: 'learning',
     language: 'fr',
     currencyDisplay: 'BOTH',
-    activeModule: 'projects_hub',
+    activeModule: isBlank ? 'catalog' : 'projects_hub',
     activeScenarioId: 'sc-01',
     studentName: 'Gestionnaire',
     clock: {
@@ -1131,57 +1142,100 @@ export function createInitialPmsState(
       taxRate: 0.2,
       agencyCommissionRate: 0.1,
       cohort: 'Espace Entreprise',
-      billing: createDefaultBillingSettings(companyName),
+      billing: isBlank ? blankBilling : baseBilling,
     },
-    products: starterProducts.map((p) => ({ ...p, id: `${p.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}` })),
-    promoCodes: [
-      { code: 'BIENVENUE10', discountPct: 10, minParticipants: 1, active: true, description: 'Remise de bienvenue (-10%)' },
-      { code: 'GROUPE15', discountPct: 15, minParticipants: 10, active: true, description: 'Tarif groupe >= 10 pax (-15%)' },
-    ],
-    reservations: [],
-    circuits: [
-      {
-        id: `cir-${Date.now()}`,
-        code: 'CIR-001',
-        name: 'Circuit / Séjour Type (À personnaliser)',
-        destination: city,
-        durationDays: 2,
-        participants: 10,
-        targetMarginPct: 25,
-        depositPaidEur: 0,
-        status: 'draft',
-        contractSigned: false,
-        insuranceIncluded: true,
-        steps: [
-          { id: 'st-1', day: 1, title: 'Transport / Transfert', supplierName: 'Prestataire Transport', type: 'transport', costPerPersonEur: 0, fixedCostEur: 250, lockedSeats: 10 },
-          { id: 'st-2', day: 1, title: 'Activité guidée & Déjeuner étape', supplierName: 'Prestataire local', type: 'activity', costPerPersonEur: 45, fixedCostEur: 0, lockedSeats: 10 },
+    products: isBlank
+      ? []
+      : starterProducts.map((p) => ({
+          ...p,
+          id: `${p.id}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        })),
+    promoCodes: isBlank
+      ? []
+      : [
+          {
+            code: 'BIENVENUE10',
+            discountPct: 10,
+            minParticipants: 1,
+            active: true,
+            description: 'Remise de bienvenue (-10%)',
+          },
+          {
+            code: 'GROUPE15',
+            discountPct: 15,
+            minParticipants: 10,
+            active: true,
+            description: 'Tarif groupe >= 10 pax (-15%)',
+          },
         ],
-      },
-    ],
-    destinations: [
-      {
-        id: 'dest-custom-1',
-        name: `${city} — Site Principal`,
-        region: country,
-        category: 'culture',
-        summary: 'Fiche destination personnalisable pour votre office de tourisme ou agence.',
-        summaryEn: 'Customizable destination sheet for your tourist office or agency.',
-        bestSeason: 'Toute l’année',
-        weather: '24°C · Agréable',
-        accessInfo: 'Accès centre-ville et transports en commun.',
-        practicalTips: 'Modifiez ou ajoutez vos propres fiches pratiques.',
-        highlights: ['Accueil visiteurs', 'Visite guidée', 'Billetterie'],
-      },
-    ],
+    reservations: [],
+    circuits: isBlank
+      ? []
+      : [
+          {
+            id: `cir-${Date.now()}`,
+            code: 'CIR-001',
+            name: 'Circuit / Séjour Type (À personnaliser)',
+            destination: city,
+            durationDays: 2,
+            participants: 10,
+            targetMarginPct: 25,
+            depositPaidEur: 0,
+            status: 'draft',
+            contractSigned: false,
+            insuranceIncluded: true,
+            steps: [
+              {
+                id: 'st-1',
+                day: 1,
+                title: 'Transport / Transfert',
+                supplierName: 'Prestataire Transport',
+                type: 'transport',
+                costPerPersonEur: 0,
+                fixedCostEur: 250,
+                lockedSeats: 10,
+              },
+              {
+                id: 'st-2',
+                day: 1,
+                title: 'Activité guidée & Déjeuner étape',
+                supplierName: 'Prestataire local',
+                type: 'activity',
+                costPerPersonEur: 45,
+                fixedCostEur: 0,
+                lockedSeats: 10,
+              },
+            ],
+          },
+        ],
+    destinations: isBlank
+      ? []
+      : [
+          {
+            id: 'dest-custom-1',
+            name: `${city} — Site Principal`,
+            region: country,
+            category: 'culture',
+            summary: 'Fiche destination personnalisable pour votre office de tourisme ou agence.',
+            summaryEn: 'Customizable destination sheet for your tourist office or agency.',
+            bestSeason: 'Toute l’année',
+            weather: '24°C · Agréable',
+            accessInfo: 'Accès centre-ville et transports en commun.',
+            practicalTips: 'Modifiez ou ajoutez vos propres fiches pratiques.',
+            highlights: ['Accueil visiteurs', 'Visite guidée', 'Billetterie'],
+          },
+        ],
     tickets: [],
-    ticketCategories: [
-      { id: 'standard', label: 'Standard', priceEur: 25 },
-      { id: 'vip', label: 'VIP Coupe-file', priceEur: 50 },
-      { id: 'pass', label: 'Pass Multi-activités', priceEur: 40 },
-      { id: 'school_group', label: 'Groupe / Scolaire', priceEur: 15 },
-      { id: 'free', label: 'Gratuité / Presse', priceEur: 0 },
-    ],
-    reservationSlots: ['09:00', '11:00', '14:00', '16:30'],
+    ticketCategories: isBlank
+      ? []
+      : [
+          { id: 'standard', label: 'Standard', priceEur: 25 },
+          { id: 'vip', label: 'VIP Coupe-file', priceEur: 50 },
+          { id: 'pass', label: 'Pass Multi-activités', priceEur: 40 },
+          { id: 'school_group', label: 'Groupe / Scolaire', priceEur: 15 },
+          { id: 'free', label: 'Gratuité / Presse', priceEur: 0 },
+        ],
+    reservationSlots: isBlank ? [] : ['09:00', '11:00', '14:00', '16:30'],
     staff: [],
     clients: [],
     campaigns: [],
