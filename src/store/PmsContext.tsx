@@ -4,6 +4,13 @@ import {
   initialMembers,
   initialMemberStats,
 } from '../data/initialData';
+import { hashPassword, parseSafeJson, validatePasswordStrength } from '../lib/security';
+import {
+  loadCloudConfig,
+  pullStateFromSupabase,
+  pushStateToSupabase,
+  type SiteVisitEvent,
+} from '../lib/supabaseSync';
 import type {
   ActionLog,
   Circuit,
@@ -17,28 +24,26 @@ import type {
   PedagogicalMode,
   PmsState,
   Product,
+  ProjectMeta,
   PromoCode,
   Reservation,
   ReservationStatus,
   Scenario,
   SeasonType,
+  StaffMember,
+  TicketCategoryConfig,
   TicketSale,
   UserRole,
 } from '../types/pms';
 import { executeGdsCommand } from '../utils/gdsEngine';
-import { hashPassword, parseSafeJson } from '../lib/security';
-import {
-  loadCloudConfig,
-  pullStateFromSupabase,
-  pushStateToSupabase,
-  type SiteVisitEvent,
-} from '../lib/supabaseSync';
 
-const MEMBERS_KEY = 'opentourismpms_members_v1';
-const STATS_KEY = 'opentourismpms_stats_v1';
-const VISITS_KEY = 'opentourismpms_visits_v1';
-const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v1';
-const wsKey = (memberId: string) => `opentourismpms_ws_${memberId}_v1`;
+const MEMBERS_KEY = 'opentourismpms_members_v2';
+const STATS_KEY = 'opentourismpms_stats_v2';
+const VISITS_KEY = 'opentourismpms_visits_v2';
+const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v2';
+const projectsListKey = (memberId: string) => `opentourismpms_projects_${memberId}_v2`;
+const activeProjectKey = (memberId: string) => `opentourismpms_active_proj_${memberId}_v2`;
+const projectWsKey = (memberId: string, projectId: string) => `opentourismpms_proj_${memberId}_${projectId}_v2`;
 
 export interface RegisterPayload {
   email: string;
@@ -47,6 +52,7 @@ export interface RegisterPayload {
   companyName: string;
   companyType: OrganizationType;
   country: string;
+  city?: string;
   charterAccepted: boolean;
 }
 
@@ -54,13 +60,25 @@ interface PmsContextValue {
   state: PmsState;
   members: MemberAccount[];
   currentMember: MemberAccount;
+  isAuthenticated: boolean;
+  projects: ProjectMeta[];
+  activeProjectId: string;
+  activeStaff: StaffMember | null;
   memberStats: Record<string, MemberUsageStats>;
   siteVisits: SiteVisitEvent[];
   isAuthModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   loginMember: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   registerMember: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string }>;
-  switchAccount: (memberId: string) => void;
+  logoutMember: () => void;
+  createProject: (name: string, type: OrganizationType, city: string, country: string) => void;
+  selectProject: (projectId: string) => void;
+  deleteProject: (projectId: string) => void;
+  addStaffMember: (staff: Omit<StaffMember, 'id' | 'addedAt'>) => void;
+  updateStaffPermissions: (staffId: string, allowedModules: ModuleId[]) => void;
+  toggleStaffActive: (staffId: string) => void;
+  removeStaffMember: (staffId: string) => void;
+  impersonateStaff: (staffId: string | null) => void;
   toggleMemberStatus: (memberId: string) => void;
   changeMemberRole: (memberId: string, role: 'member' | 'admin') => void;
   deleteMember: (memberId: string) => void;
@@ -79,8 +97,12 @@ interface PmsContextValue {
   importStateJson: (json: string) => boolean;
   updateOrganization: (org: Organization) => void;
   addProduct: (prod: Omit<Product, 'id' | 'bookedCount'>) => void;
+  updateProduct: (prod: Product) => void;
+  deleteProduct: (id: string) => void;
   toggleProductActive: (id: string) => void;
   addPromoCode: (promo: PromoCode) => void;
+  updateTicketCategories: (cats: TicketCategoryConfig[]) => void;
+  updateReservationSlots: (slots: string[]) => void;
   createReservation: (
     res: Omit<Reservation, 'id' | 'reference' | 'createdAt' | 'status' | 'voucherCode'>,
     forceWaitlist?: boolean
@@ -104,9 +126,37 @@ interface PmsContextValue {
 
 const PmsContext = createContext<PmsContextValue | null>(null);
 
-function loadWorkspace(member: MemberAccount): PmsState {
+function ensureMemberProjects(member: MemberAccount): { projects: ProjectMeta[]; activeId: string } {
   try {
-    const raw = localStorage.getItem(wsKey(member.id));
+    const raw = localStorage.getItem(projectsListKey(member.id));
+    if (raw) {
+      const list = JSON.parse(raw) as ProjectMeta[];
+      if (Array.isArray(list) && list.length > 0) {
+        const savedActive = localStorage.getItem(activeProjectKey(member.id));
+        const activeId = list.some((p) => p.id === savedActive) ? savedActive! : list[0].id;
+        return { projects: list, activeId };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  const defaultProj: ProjectMeta = {
+    id: `proj-${member.id}-1`,
+    name: member.companyName,
+    type: member.companyType,
+    city: 'Ville principale',
+    country: member.country,
+    createdAt: member.createdAt,
+    staff: [],
+  };
+  localStorage.setItem(projectsListKey(member.id), JSON.stringify([defaultProj]));
+  localStorage.setItem(activeProjectKey(member.id), defaultProj.id);
+  return { projects: [defaultProj], activeId: defaultProj.id };
+}
+
+function loadProjectWorkspace(member: MemberAccount, project: ProjectMeta): PmsState {
+  try {
+    const raw = localStorage.getItem(projectWsKey(member.id, project.id));
     if (raw) {
       const parsed = JSON.parse(raw) as PmsState;
       if (parsed.organization && parsed.products) return parsed;
@@ -114,11 +164,13 @@ function loadWorkspace(member: MemberAccount): PmsState {
   } catch {
     // ignore
   }
-  const fresh = createInitialPmsState(member.companyName, member.companyType, member.country);
+  const fresh = createInitialPmsState(project.name, project.type, project.country, project.city);
+  fresh.studentName = member.ownerName;
+  fresh.staff = project.staff ?? [];
   if (member.role === 'admin') {
     fresh.role = 'admin';
+    fresh.activeModule = 'admin_panel';
   }
-  fresh.studentName = member.ownerName;
   return fresh;
 }
 
@@ -134,12 +186,26 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [currentMemberId, setCurrentMemberId] = useState<string>(() => {
-    return localStorage.getItem(CURRENT_MEMBER_KEY) ?? initialMembers[1].id; // Default to Demo Member 1
+    const saved = localStorage.getItem(CURRENT_MEMBER_KEY);
+    return saved ?? 'mem-demo-1';
   });
 
-  const currentMember = members.find((m) => m.id === currentMemberId) ?? members[0];
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return Boolean(localStorage.getItem(CURRENT_MEMBER_KEY));
+  });
 
-  const [state, setState] = useState<PmsState>(() => loadWorkspace(currentMember));
+  const currentMember = members.find((m) => m.id === currentMemberId) ?? members.find((m) => m.role !== 'admin') ?? members[0];
+
+  const initialProjInfo = ensureMemberProjects(currentMember);
+  const [projects, setProjects] = useState<ProjectMeta[]>(initialProjInfo.projects);
+  const [activeProjectId, setActiveProjectId] = useState<string>(initialProjInfo.activeId);
+  const [activeStaffId, setActiveStaffId] = useState<string | null>(null);
+
+  const activeProjectMeta = projects.find((p) => p.id === activeProjectId) ?? projects[0];
+  const [state, setState] = useState<PmsState>(() => loadProjectWorkspace(currentMember, activeProjectMeta));
+
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutUntil, setLockoutUntil] = useState(0);
 
   const [memberStats, setMemberStats] = useState<Record<string, MemberUsageStats>>(() => {
     try {
@@ -158,17 +224,12 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       // ignore
     }
-    return [
-      { id: 'v-1', memberId: 'mem-demo-1', timestamp: '2026-11-25 08:10', device: 'desktop' },
-      { id: 'v-2', memberId: 'mem-demo-2', timestamp: '2026-11-25 09:00', device: 'mobile' },
-      { id: 'v-3', memberId: 'mem-admin', timestamp: '2026-11-26 10:15', device: 'desktop' },
-    ];
+    return [];
   });
 
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [lastAvailFlights, setLastAvailFlights] = useState(state.gdsFlights);
 
-  // Record a site visit on initial load
   useEffect(() => {
     const w = window.innerWidth;
     const device: SiteVisitEvent['device'] = w < 640 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
@@ -183,15 +244,6 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ]);
   }, []);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(VISITS_KEY, JSON.stringify(siteVisits));
-    } catch {
-      // ignore
-    }
-  }, [siteVisits]);
-
-  // Persist members, stats, currentMemberId, and active workspace
   useEffect(() => {
     try {
       localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
@@ -209,18 +261,31 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [memberStats]);
 
   useEffect(() => {
-    localStorage.setItem(CURRENT_MEMBER_KEY, currentMember.id);
-  }, [currentMember.id]);
-
-  useEffect(() => {
     try {
-      localStorage.setItem(wsKey(currentMember.id), JSON.stringify(state));
+      localStorage.setItem(VISITS_KEY, JSON.stringify(siteVisits));
     } catch {
       // ignore
     }
-  }, [state, currentMember.id]);
+  }, [siteVisits]);
 
-  // Sync live metrics from current workspace into memberStats for Admin reporting
+  useEffect(() => {
+    try {
+      localStorage.setItem(projectsListKey(currentMember.id), JSON.stringify(projects));
+      localStorage.setItem(activeProjectKey(currentMember.id), activeProjectId);
+    } catch {
+      // ignore
+    }
+  }, [projects, activeProjectId, currentMember.id]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(projectWsKey(currentMember.id, activeProjectId), JSON.stringify(state));
+    } catch {
+      // ignore
+    }
+  }, [state, currentMember.id, activeProjectId]);
+
+  // Sync live metrics into memberStats
   useEffect(() => {
     const roomsBookedCount = state.products
       .filter((p) => p.category === 'accommodation')
@@ -258,13 +323,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       };
     });
-  }, [
-    currentMember.id,
-    state.products,
-    state.reservations,
-    state.tickets,
-    state.pnrs.length,
-  ]);
+  }, [currentMember.id, state.products, state.reservations, state.tickets, state.pnrs.length]);
 
   const trackModuleVisit = (mod: ModuleId) => {
     setMemberStats((prev) => {
@@ -296,38 +355,65 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
   };
 
-  const switchAccount = (memberId: string) => {
-    const target = members.find((m) => m.id === memberId);
-    if (!target) return;
-    if (target.status === 'suspended') {
-      alert('Ce compte membre est suspendu par l’administrateur.');
-      return;
-    }
-    setCurrentMemberId(target.id);
-    setState(loadWorkspace(target));
+  const activateMemberSession = (member: MemberAccount) => {
+    localStorage.setItem(CURRENT_MEMBER_KEY, member.id);
+    setCurrentMemberId(member.id);
+    setIsAuthenticated(true);
+    setActiveStaffId(null);
+    const info = ensureMemberProjects(member);
+    setProjects(info.projects);
+    setActiveProjectId(info.activeId);
+    const proj = info.projects.find((p) => p.id === info.activeId) ?? info.projects[0];
+    setState(loadProjectWorkspace(member, proj));
     setAuthModalOpen(false);
   };
 
   const loginMember = async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+    const now = Date.now();
+    if (now < lockoutUntil) {
+      const secs = Math.ceil((lockoutUntil - now) / 1000);
+      return { ok: false, error: `Trop de tentatives échouées. Réessayez dans ${secs} secondes.` };
+    }
+
     const found = members.find((m) => m.email.toLowerCase() === email.trim().toLowerCase());
     if (!found) {
-      return { ok: false, error: 'Email ou mot de passe incorrect.' };
+      const nextFails = failedAttempts + 1;
+      setFailedAttempts(nextFails);
+      if (nextFails >= 5) setLockoutUntil(Date.now() + 60000);
+      return { ok: false, error: 'Identifiants invalides.' };
     }
+
     const hashed = await hashPassword(email, password);
-    const matches = found.password === password || found.password === hashed;
+    // Admin account ONLY accepts salted SHA-256 hash; demo member accepts 'demo' or hash
+    const matches =
+      found.role === 'admin'
+        ? found.password === hashed
+        : found.password === hashed || (found.id === 'mem-demo-1' && password === 'demo');
+
     if (!matches) {
-      return { ok: false, error: 'Email ou mot de passe incorrect.' };
+      const nextFails = failedAttempts + 1;
+      setFailedAttempts(nextFails);
+      if (nextFails >= 5) setLockoutUntil(Date.now() + 60000);
+      return { ok: false, error: 'Identifiants invalides.' };
     }
+
     if (found.status === 'suspended') {
       return { ok: false, error: 'Compte suspendu. Contactez l’administrateur.' };
     }
-    switchAccount(found.id);
+
+    setFailedAttempts(0);
+    setLockoutUntil(0);
+    activateMemberSession(found);
     return { ok: true };
   };
 
   const registerMember = async (payload: RegisterPayload): Promise<{ ok: boolean; error?: string }> => {
     if (!payload.charterAccepted) {
       return { ok: false, error: 'Vous devez accepter la Charte de partage des statistiques pour créer un compte.' };
+    }
+    const pwdErr = validatePasswordStrength(payload.password);
+    if (pwdErr) {
+      return { ok: false, error: pwdErr };
     }
     if (members.some((m) => m.email.toLowerCase() === payload.email.trim().toLowerCase())) {
       return { ok: false, error: 'Un compte existe déjà avec cet email.' };
@@ -341,7 +427,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ownerName: payload.ownerName.trim(),
       companyName: payload.companyName.trim(),
       companyType: payload.companyType,
-      country: payload.country.trim() || 'Bénin',
+      country: payload.country.trim() || 'International',
       role: 'member',
       status: 'active',
       charterAccepted: true,
@@ -349,15 +435,10 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: now,
       lastActiveAt: now,
     };
-    const newWs = createInitialPmsState(newMember.companyName, newMember.companyType, newMember.country);
-    newWs.studentName = newMember.ownerName;
-    localStorage.setItem(wsKey(newMember.id), JSON.stringify(newWs));
 
     const updatedMembers = [...members, newMember];
     setMembers(updatedMembers);
-    setCurrentMemberId(newMember.id);
-    setState(newWs);
-    setAuthModalOpen(false);
+    activateMemberSession(newMember);
 
     const cfg = loadCloudConfig();
     if (cfg.enabled) {
@@ -366,7 +447,129 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   };
 
+  const logoutMember = () => {
+    localStorage.removeItem(CURRENT_MEMBER_KEY);
+    setIsAuthenticated(false);
+    setActiveStaffId(null);
+    const fallback = members.find((m) => m.role !== 'admin') ?? members[0];
+    setCurrentMemberId(fallback.id);
+    const info = ensureMemberProjects(fallback);
+    setProjects(info.projects);
+    setActiveProjectId(info.activeId);
+    setState(loadProjectWorkspace(fallback, info.projects[0]));
+  };
+
+  const createProject = (name: string, type: OrganizationType, city: string, country: string) => {
+    const newProj: ProjectMeta = {
+      id: `proj-${Date.now()}`,
+      name: name.trim(),
+      type,
+      city: city.trim() || 'Ville principale',
+      country: country.trim() || currentMember.country,
+      createdAt: new Date().toISOString().slice(0, 10),
+      staff: [],
+    };
+    const ws = createInitialPmsState(newProj.name, newProj.type, newProj.country, newProj.city);
+    ws.studentName = currentMember.ownerName;
+    localStorage.setItem(projectWsKey(currentMember.id, newProj.id), JSON.stringify(ws));
+    setProjects((prev) => [...prev, newProj]);
+    setActiveProjectId(newProj.id);
+    setActiveStaffId(null);
+    setState(ws);
+  };
+
+  const selectProject = (projectId: string) => {
+    const target = projects.find((p) => p.id === projectId);
+    if (!target) return;
+    setActiveProjectId(target.id);
+    setActiveStaffId(null);
+    setState(loadProjectWorkspace(currentMember, target));
+  };
+
+  const deleteProject = (projectId: string) => {
+    if (projects.length <= 1) {
+      alert('Vous devez conserver au moins un projet actif.');
+      return;
+    }
+    localStorage.removeItem(projectWsKey(currentMember.id, projectId));
+    const remaining = projects.filter((p) => p.id !== projectId);
+    setProjects(remaining);
+    if (activeProjectId === projectId) {
+      setActiveProjectId(remaining[0].id);
+      setActiveStaffId(null);
+      setState(loadProjectWorkspace(currentMember, remaining[0]));
+    }
+  };
+
+  const addStaffMember = (staff: Omit<StaffMember, 'id' | 'addedAt'>) => {
+    const created: StaffMember = {
+      ...staff,
+      id: `stf-${Date.now()}`,
+      addedAt: new Date().toISOString().slice(0, 10),
+    };
+    setProjects((prev) =>
+      prev.map((p) => (p.id === activeProjectId ? { ...p, staff: [...p.staff, created] } : p))
+    );
+    setState((prev) => ({ ...prev, staff: [...prev.staff, created] }));
+  };
+
+  const updateStaffPermissions = (staffId: string, allowedModules: ModuleId[]) => {
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === activeProjectId
+          ? { ...p, staff: p.staff.map((s) => (s.id === staffId ? { ...s, allowedModules } : s)) }
+          : p
+      )
+    );
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) => (s.id === staffId ? { ...s, allowedModules } : s)),
+    }));
+  };
+
+  const toggleStaffActive = (staffId: string) => {
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === activeProjectId
+          ? { ...p, staff: p.staff.map((s) => (s.id === staffId ? { ...s, active: !s.active } : s)) }
+          : p
+      )
+    );
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.map((s) => (s.id === staffId ? { ...s, active: !s.active } : s)),
+    }));
+  };
+
+  const removeStaffMember = (staffId: string) => {
+    if (activeStaffId === staffId) setActiveStaffId(null);
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === activeProjectId ? { ...p, staff: p.staff.filter((s) => s.id !== staffId) } : p
+      )
+    );
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.filter((s) => s.id !== staffId),
+    }));
+  };
+
+  const impersonateStaff = (staffId: string | null) => {
+    setActiveStaffId(staffId);
+    if (staffId) {
+      const st = activeProjectMeta.staff.find((s) => s.id === staffId);
+      if (st && st.allowedModules.length > 0 && !st.allowedModules.includes(state.activeModule)) {
+        setState((prev) => ({ ...prev, activeModule: st.allowedModules[0] }));
+      }
+    }
+  };
+
+  const activeStaff = activeStaffId
+    ? activeProjectMeta.staff.find((s) => s.id === activeStaffId) ?? null
+    : null;
+
   const toggleMemberStatus = (memberId: string) => {
+    if (currentMember.role !== 'admin') return;
     setMembers((prev) =>
       prev.map((m) =>
         m.id === memberId && m.role !== 'admin'
@@ -377,10 +580,22 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const changeMemberRole = (memberId: string, role: 'member' | 'admin') => {
+    if (currentMember.role !== 'admin') return;
     setMembers((prev) => prev.map((m) => (m.id === memberId ? { ...m, role } : m)));
   };
 
+  const deleteMember = (memberId: string) => {
+    if (currentMember.role !== 'admin') return;
+    const target = members.find((m) => m.id === memberId);
+    if (!target || target.role === 'admin') return;
+    localStorage.removeItem(projectsListKey(memberId));
+    setMembers((prev) => prev.filter((m) => m.id !== memberId));
+  };
+
   const syncCloudNow = async (): Promise<{ ok: boolean; message: string }> => {
+    if (currentMember.role !== 'admin') {
+      return { ok: false, message: 'Accès réservé à l’administrateur.' };
+    }
     const cfg = loadCloudConfig();
     if (!cfg.enabled || !cfg.supabaseUrl || !cfg.supabaseAnonKey) {
       return { ok: false, message: 'Configurez et activez Supabase d’abord.' };
@@ -405,16 +620,6 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return pushed
       ? { ok: true, message: `Synchronisé avec Supabase (${mergedMembers.length} membres).` }
       : { ok: false, message: 'Échec d’envoi vers Supabase (vérifiez URL, clé Anon et table SQL).' };
-  };
-
-  const deleteMember = (memberId: string) => {
-    const target = members.find((m) => m.id === memberId);
-    if (!target || target.role === 'admin') return;
-    localStorage.removeItem(wsKey(memberId));
-    setMembers((prev) => prev.filter((m) => m.id !== memberId));
-    if (currentMember.id === memberId) {
-      switchAccount('mem-admin');
-    }
   };
 
   const makeLog = (
@@ -442,11 +647,17 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
-  const setRole = (role: UserRole) => setState((prev) => ({ ...prev, role }));
+  const setRole = (role: UserRole) => {
+    // Prevent non-admins from elevating to admin role
+    if (role === 'admin' && currentMember.role !== 'admin') return;
+    setState((prev) => ({ ...prev, role }));
+  };
   const setMode = (mode: PedagogicalMode) => setState((prev) => ({ ...prev, mode }));
   const setLanguage = (language: Language) => setState((prev) => ({ ...prev, language }));
   const setCurrencyDisplay = (currencyDisplay: CurrencyDisplay) => setState((prev) => ({ ...prev, currencyDisplay }));
   const setActiveModule = (activeModule: ModuleId) => {
+    if (activeModule === 'admin_panel' && currentMember.role !== 'admin') return;
+    if (activeStaff && !activeStaff.allowedModules.includes(activeModule)) return;
     trackModuleVisit(activeModule);
     setState((prev) => ({ ...prev, activeModule }));
   };
@@ -493,14 +704,15 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetSimulation = () => {
     const fresh = createInitialPmsState(
-      currentMember.companyName,
-      currentMember.companyType,
-      currentMember.country
+      activeProjectMeta.name,
+      activeProjectMeta.type,
+      activeProjectMeta.country,
+      activeProjectMeta.city
     );
     fresh.studentName = currentMember.ownerName;
+    fresh.staff = activeProjectMeta.staff;
     if (currentMember.role === 'admin') fresh.role = 'admin';
     setState(fresh);
-    localStorage.setItem(wsKey(currentMember.id), JSON.stringify(fresh));
   };
 
   const importStateJson = (json: string): boolean => {
@@ -510,12 +722,20 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return true;
   };
 
-  const updateOrganization = (organization: Organization) =>
+  const updateOrganization = (organization: Organization) => {
+    setProjects((prev) =>
+      prev.map((p) =>
+        p.id === activeProjectId
+          ? { ...p, name: organization.name, type: organization.type, city: organization.city, country: organization.country }
+          : p
+      )
+    );
     setState((prev) => ({
       ...prev,
       organization,
-      logs: [makeLog(prev, 'Paramétrage organisation / facturation', organization.name), ...prev.logs],
+      logs: [makeLog(prev, 'Paramétrage projet / facturation', organization.name), ...prev.logs],
     }));
+  };
 
   const addProduct = (prod: Omit<Product, 'id' | 'bookedCount'>) =>
     setState((prev) => {
@@ -526,6 +746,20 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logs: [makeLog(prev, 'Ajout produit catalogue', `${newProd.code} - ${newProd.name}`), ...prev.logs],
       };
     });
+
+  const updateProduct = (prod: Product) =>
+    setState((prev) => ({
+      ...prev,
+      products: prev.products.map((p) => (p.id === prod.id ? prod : p)),
+      logs: [makeLog(prev, 'Modification produit/tarif', `${prod.code} - ${prod.basePriceEur} €`), ...prev.logs],
+    }));
+
+  const deleteProduct = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      products: prev.products.filter((p) => p.id !== id),
+      logs: [makeLog(prev, 'Suppression produit', id), ...prev.logs],
+    }));
 
   const toggleProductActive = (id: string) =>
     setState((prev) => ({
@@ -538,6 +772,20 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       promoCodes: [promo, ...prev.promoCodes.filter((p) => p.code !== promo.code)],
       logs: [makeLog(prev, 'Ajout code promo', `${promo.code} (-${promo.discountPct}%)`), ...prev.logs],
+    }));
+
+  const updateTicketCategories = (ticketCategories: TicketCategoryConfig[]) =>
+    setState((prev) => ({
+      ...prev,
+      ticketCategories,
+      logs: [makeLog(prev, 'Personnalisation billetterie', `${ticketCategories.length} catégories`), ...prev.logs],
+    }));
+
+  const updateReservationSlots = (reservationSlots: string[]) =>
+    setState((prev) => ({
+      ...prev,
+      reservationSlots,
+      logs: [makeLog(prev, 'Personnalisation créneaux', reservationSlots.join(', ')), ...prev.logs],
     }));
 
   const createReservation = (
@@ -800,30 +1048,30 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const res: Reservation = {
           id: `res-inc-${Date.now()}`,
           reference: `INC-${Math.floor(100 + Math.random() * 899)}`,
-          productId: 'prod-2',
-          productName: 'Visite Palais Royaux d’Abomey (UNESCO)',
-          clientName: 'Délégation VIP Lagos (Incident)',
-          clientEmail: 'vip@lagos-chamber.ng',
-          clientPhone: '+234 800 555 0199',
+          productId: prev.products[0]?.id ?? 'prod-1',
+          productName: prev.products[0]?.name ?? 'Prestation',
+          clientName: 'Groupe VIP (Incident)',
+          clientEmail: 'vip@example.com',
+          clientPhone: '+000 00 00 00',
           clientSegment: 'group',
           isAnglophone: true,
           date: prev.clock.date,
           timeSlot: '10:00',
           adults: 8,
           children: 0,
-          specialRequests: 'Urgent group arrival — site already full (20/20)!',
-          claimNote: 'Surbooking détecté sur Palais d’Abomey : proposer un créneau ou un transfert.',
+          specialRequests: 'Urgent group arrival — capacity check needed.',
+          claimNote: 'Surbooking détecté : proposer un créneau alternatif.',
           claimStatus: 'open',
-          subtotalEur: 351.9,
-          taxEur: 63.34,
-          totalEur: 415.24,
+          subtotalEur: 280,
+          taxEur: 50.4,
+          totalEur: 330.4,
           status: 'waitlist',
           createdAt: prev.clock.date,
         };
         return {
           ...prev,
           reservations: [res, ...prev.reservations],
-          logs: [makeLog(prev, 'Incident injecté (Prof)', 'Surbooking VIP anglophone sur Abomey', true), ...prev.logs],
+          logs: [makeLog(prev, 'Incident injecté', 'Surbooking groupe VIP', true), ...prev.logs],
         };
       }
       if (type === 'claim') {
@@ -834,17 +1082,17 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ? {
                   ...r,
                   claimStatus: 'open',
-                  claimNote: 'Incident injecté : le client signale une erreur de tarif résident sur son reçu.',
+                  claimNote: 'Incident injecté : le client signale une erreur de tarif sur son reçu.',
                 }
               : r
           ),
-          logs: [makeLog(prev, 'Incident injecté (Prof)', 'Réclamation tarifaire ouverte', true), ...prev.logs],
+          logs: [makeLog(prev, 'Incident injecté', 'Réclamation tarifaire ouverte', true), ...prev.logs],
         };
       }
       return {
         ...prev,
         cashRegister: { ...prev.cashRegister, refundsEur: prev.cashRegister.refundsEur + 45 },
-        logs: [makeLog(prev, 'Incident injecté (Prof)', 'Écart de caisse simulé (-45 €)', true), ...prev.logs],
+        logs: [makeLog(prev, 'Incident injecté', 'Écart de caisse simulé (-45 €)', true), ...prev.logs],
       };
     });
 
@@ -854,13 +1102,25 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         state,
         members,
         currentMember,
+        isAuthenticated,
+        projects,
+        activeProjectId,
+        activeStaff,
         memberStats,
         siteVisits,
         isAuthModalOpen,
         setAuthModalOpen,
         loginMember,
         registerMember,
-        switchAccount,
+        logoutMember,
+        createProject,
+        selectProject,
+        deleteProject,
+        addStaffMember,
+        updateStaffPermissions,
+        toggleStaffActive,
+        removeStaffMember,
+        impersonateStaff,
         toggleMemberStatus,
         changeMemberRole,
         deleteMember,
@@ -879,8 +1139,12 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         importStateJson,
         updateOrganization,
         addProduct,
+        updateProduct,
+        deleteProduct,
         toggleProductActive,
         addPromoCode,
+        updateTicketCategories,
+        updateReservationSlots,
         createReservation,
         updateReservationStatus,
         resolveReservationClaim,

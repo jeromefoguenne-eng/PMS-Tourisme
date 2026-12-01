@@ -5,6 +5,7 @@ export type CurrencyDisplay = 'BOTH' | 'XOF' | 'EUR';
 export type SeasonType = 'low' | 'mid' | 'high';
 
 export type ModuleId =
+  | 'projects_hub'
   | 'dashboard'
   | 'catalog'
   | 'reservations'
@@ -39,6 +40,32 @@ export interface BillingSettings {
   enabledPaymentMethods: ('cash' | 'card' | 'mobile_money' | 'bank_transfer')[];
   autoIssueInvoiceOnPay: boolean;
   footerNote: string;
+}
+
+export interface TicketCategoryConfig {
+  id: string;
+  label: string;
+  priceEur: number;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  email: string;
+  jobTitle: string;
+  allowedModules: ModuleId[];
+  active: boolean;
+  addedAt: string;
+}
+
+export interface ProjectMeta {
+  id: string;
+  name: string;
+  type: OrganizationType;
+  city: string;
+  country: string;
+  createdAt: string;
+  staff: StaffMember[];
 }
 
 export interface Organization {
@@ -186,7 +213,7 @@ export interface TicketSale {
   id: string;
   ticketNumber: string;
   eventName: string;
-  category: 'standard' | 'vip' | 'school_group' | 'pass' | 'free';
+  category: string;
   holderName: string;
   quantity: number;
   unitPriceEur: number;
@@ -351,6 +378,9 @@ export interface PmsState {
   circuits: Circuit[];
   destinations: DestinationSite[];
   tickets: TicketSale[];
+  ticketCategories: TicketCategoryConfig[];
+  reservationSlots: string[];
+  staff: StaffMember[];
   cashRegister: CashRegisterSession;
   gdsFlights: GdsFlight[];
   gdsHotels: GdsHotel[];

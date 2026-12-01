@@ -8,23 +8,15 @@ import { formatMoney } from '../utils/currency';
 export const TicketingModule: React.FC = () => {
   const { state, sellTicket, toggleTicketCheckIn, closeCashRegister, reopenCashRegister } = usePms();
 
-  const [eventName, setEventName] = useState(state.products[5]?.name ?? 'Pass Culturel Cotonou');
-  const [category, setCategory] = useState<TicketSale['category']>('standard');
+  const [eventName, setEventName] = useState(state.products[0]?.name ?? 'Billet d’entrée');
+  const [category, setCategory] = useState<string>(state.ticketCategories[0]?.id ?? 'standard');
   const [holderName, setHolderName] = useState('');
   const [quantity, setQuantity] = useState(2);
   const [channel, setChannel] = useState<'desk' | 'online'>('desk');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card' | 'mobile_money'>('mobile_money');
 
-  const unitPriceEur =
-    category === 'free'
-      ? 0
-      : category === 'school_group'
-        ? 18
-        : category === 'vip'
-          ? 55
-          : category === 'pass'
-            ? 45
-            : 28;
+  const selectedCat = state.ticketCategories.find((c) => c.id === category) ?? state.ticketCategories[0];
+  const unitPriceEur = selectedCat?.priceEur ?? 25;
 
   const totalEur = unitPriceEur * quantity;
 
@@ -90,14 +82,14 @@ export const TicketingModule: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Catégorie</label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value as TicketSale['category'])}
+                  onChange={(e) => setCategory(e.target.value)}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
                 >
-                  <option value="standard">Standard (28 €)</option>
-                  <option value="vip">VIP Coupe-file (55 €)</option>
-                  <option value="pass">Pass Multi-sites (45 €)</option>
-                  <option value="school_group">Groupe scolaire (18 €)</option>
-                  <option value="free">Gratuité / Presse (0 €)</option>
+                  {state.ticketCategories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.label} ({c.priceEur} €)
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>

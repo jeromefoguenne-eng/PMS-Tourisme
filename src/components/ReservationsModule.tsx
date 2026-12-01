@@ -223,10 +223,11 @@ export const ReservationsModule: React.FC = () => {
                 onChange={(e) => setTimeSlot(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
               >
-                <option value="08:00">08:00</option>
-                <option value="09:00">09:00</option>
-                <option value="10:30">10:30</option>
-                <option value="14:00">14:00</option>
+                {state.reservationSlots.map((slot) => (
+                  <option key={slot} value={slot}>
+                    {slot}
+                  </option>
+                ))}
               </select>
             </div>
             <div>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   BarChart3,
   BookOpen,
+  Briefcase,
   CalendarCheck,
   Clock,
   Compass,
@@ -25,6 +26,7 @@ import { usePms } from '../store/PmsContext';
 import type { ModuleId, PedagogicalMode, SeasonType, UserRole } from '../types/pms';
 
 const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
+  { id: 'projects_hub', icon: Briefcase },
   { id: 'dashboard', icon: LayoutDashboard },
   { id: 'catalog', icon: Settings },
   { id: 'reservations', icon: CalendarCheck },
@@ -44,6 +46,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
   const {
     state,
     currentMember,
+    activeStaff,
     setAuthModalOpen,
     setRole,
     setMode,
@@ -84,10 +87,10 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
         </div>
       </button>
 
-      {/* Role Switcher */}
+      {/* Role Switcher (No Admin escalation) */}
       <div className="px-4 pt-4">
-        <div className="grid grid-cols-3 rounded-lg bg-black/20 p-1 text-xs font-semibold">
-          {(['student', 'teacher', 'admin'] as UserRole[]).map((r) => (
+        <div className="grid grid-cols-2 rounded-lg bg-black/20 p-1 text-xs font-semibold">
+          {(['student', 'teacher'] as UserRole[]).map((r) => (
             <button
               key={r}
               onClick={() => setRole(r)}
@@ -126,9 +129,13 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
         </div>
       </div>
 
-      {/* Navigation */}
+      {/* Navigation (RBAC filtered for Admin and Staff) */}
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
-        {NAV_ITEMS.map(({ id, icon: Icon }) => {
+        {NAV_ITEMS.filter(({ id }) => {
+          if (id === 'admin_panel' && currentMember.role !== 'admin') return false;
+          if (activeStaff && id !== 'projects_hub' && !activeStaff.allowedModules.includes(id)) return false;
+          return true;
+        }).map(({ id, icon: Icon }) => {
           const isActive = state.activeModule === id;
           const isCurriculum = id === 'curriculum';
           return (

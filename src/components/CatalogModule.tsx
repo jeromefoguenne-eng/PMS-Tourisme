@@ -1,12 +1,25 @@
 import React, { useState } from 'react';
-import { Building2, Plus, Receipt, Tag, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Building2, Clock, Plus, Receipt, Tag, Ticket, ToggleLeft, ToggleRight, Trash2 } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
 import type { BillingSettings, OrganizationType, ProductCategory } from '../types/pms';
 import { calculateProductUnitPriceEur, formatMoney } from '../utils/currency';
 
 export const CatalogModule: React.FC = () => {
-  const { state, updateOrganization, addProduct, toggleProductActive, addPromoCode } = usePms();
-  const [tab, setTab] = useState<'products' | 'promos' | 'org' | 'billing'>('products');
+  const {
+    state,
+    updateOrganization,
+    addProduct,
+    updateProduct,
+    deleteProduct,
+    toggleProductActive,
+    addPromoCode,
+    updateTicketCategories,
+    updateReservationSlots,
+  } = usePms();
+  const [tab, setTab] = useState<'products' | 'promos' | 'org' | 'billing' | 'ticketing_slots'>('products');
+  const [newSlot, setNewSlot] = useState('15:00');
+  const [newCatLabel, setNewCatLabel] = useState('');
+  const [newCatPrice, setNewCatPrice] = useState(20);
 
   // New Product form
   const [showAddProd, setShowAddProd] = useState(false);
@@ -94,6 +107,12 @@ export const CatalogModule: React.FC = () => {
             className={`rounded-lg px-3 py-1.5 ${tab === 'billing' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
           >
             Facturation Modulaire
+          </button>
+          <button
+            onClick={() => setTab('ticketing_slots')}
+            className={`rounded-lg px-3 py-1.5 ${tab === 'ticketing_slots' ? 'bg-[#0F4C5C] text-white' : 'text-slate-600'}`}
+          >
+            Billetterie & Créneaux
           </button>
         </div>
       </div>
@@ -214,15 +233,32 @@ export const CatalogModule: React.FC = () => {
                     <tr key={prod.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-3 font-mono text-xs font-bold text-[#0F4C5C]">{prod.code}</td>
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-slate-900">
-                          {state.language === 'fr' ? prod.name : prod.nameEn}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {prod.location} · {prod.durationHours}h · Remise enfant -{prod.childDiscountPct}%
+                        <input
+                          value={prod.name}
+                          onChange={(e) => updateProduct({ ...prod, name: e.target.value, nameEn: e.target.value })}
+                          className="w-full rounded border border-transparent hover:border-slate-200 focus:border-[#0F4C5C] px-1.5 py-0.5 font-semibold text-slate-900 bg-transparent"
+                        />
+                        <div className="text-xs text-slate-500 px-1.5">
+                          {prod.location} · {prod.durationHours}h · Base :
+                          <input
+                            type="number"
+                            min={0}
+                            value={prod.basePriceEur}
+                            onChange={(e) => updateProduct({ ...prod, basePriceEur: Math.max(0, Number(e.target.value)) })}
+                            className="ml-1 w-16 rounded border border-slate-200 px-1 py-0.5 text-xs font-bold text-slate-800"
+                          />{' '}
+                          €
                         </div>
                       </td>
                       <td className="px-4 py-3 font-medium">
-                        {prod.bookedCount}/{prod.capacity}
+                        {prod.bookedCount}/
+                        <input
+                          type="number"
+                          min={1}
+                          value={prod.capacity}
+                          onChange={(e) => updateProduct({ ...prod, capacity: Math.max(1, Number(e.target.value)) })}
+                          className="ml-1 w-14 rounded border border-slate-200 px-1 py-0.5 text-xs font-bold"
+                        />
                       </td>
                       <td className="px-4 py-3 font-semibold text-slate-900">
                         {formatMoney(adultPrice, state.currencyDisplay)}
@@ -231,20 +267,29 @@ export const CatalogModule: React.FC = () => {
                         {formatMoney(resPrice, state.currencyDisplay)}
                       </td>
                       <td className="px-4 py-3">
-                        <button
-                          onClick={() => toggleProductActive(prod.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold"
-                        >
-                          {prod.active ? (
-                            <span className="flex items-center gap-1 text-emerald-700">
-                              <ToggleRight className="h-5 w-5" /> Actif
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1 text-slate-400">
-                              <ToggleLeft className="h-5 w-5" /> Inactif
-                            </span>
-                          )}
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => toggleProductActive(prod.id)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold"
+                          >
+                            {prod.active ? (
+                              <span className="flex items-center gap-1 text-emerald-700">
+                                <ToggleRight className="h-5 w-5" /> Actif
+                              </span>
+                            ) : (
+                              <span className="flex items-center gap-1 text-slate-400">
+                                <ToggleLeft className="h-5 w-5" /> Inactif
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            onClick={() => deleteProduct(prod.id)}
+                            title="Supprimer ce produit"
+                            className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -604,6 +649,122 @@ export const CatalogModule: React.FC = () => {
               }
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
+          </div>
+        </div>
+      )}
+
+      {tab === 'ticketing_slots' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Ticket Categories Customization */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
+            <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+              <Ticket className="h-4 w-4 text-[#0F4C5C]" /> Tarifs & Catégories de Billetterie
+            </h3>
+            <div className="space-y-2">
+              {state.ticketCategories.map((cat) => (
+                <div key={cat.id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs">
+                  <input
+                    value={cat.label}
+                    onChange={(e) =>
+                      updateTicketCategories(
+                        state.ticketCategories.map((c) => (c.id === cat.id ? { ...c, label: e.target.value } : c))
+                      )
+                    }
+                    className="flex-1 rounded border border-slate-200 bg-white px-2 py-1 font-semibold"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    value={cat.priceEur}
+                    onChange={(e) =>
+                      updateTicketCategories(
+                        state.ticketCategories.map((c) =>
+                          c.id === cat.id ? { ...c, priceEur: Math.max(0, Number(e.target.value)) } : c
+                        )
+                      )
+                    }
+                    className="w-20 rounded border border-slate-200 bg-white px-2 py-1 font-bold"
+                  />
+                  <span className="text-slate-500">€</span>
+                  <button
+                    onClick={() => updateTicketCategories(state.ticketCategories.filter((c) => c.id !== cat.id))}
+                    className="p-1 text-slate-400 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 pt-2 border-t border-slate-100">
+              <input
+                value={newCatLabel}
+                onChange={(e) => setNewCatLabel(e.target.value)}
+                placeholder="Nouvelle catégorie (ex: Senior)"
+                className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+              />
+              <input
+                type="number"
+                min={0}
+                value={newCatPrice}
+                onChange={(e) => setNewCatPrice(Number(e.target.value))}
+                className="w-20 rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newCatLabel.trim()) return;
+                  updateTicketCategories([
+                    ...state.ticketCategories,
+                    { id: `cat-${Date.now()}`, label: newCatLabel.trim(), priceEur: newCatPrice },
+                  ]);
+                  setNewCatLabel('');
+                }}
+                className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                + Ajouter
+              </button>
+            </div>
+          </div>
+
+          {/* Reservation Time Slots Customization */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
+            <h3 className="font-bold text-slate-900 flex items-center gap-2 text-sm">
+              <Clock className="h-4 w-4 text-[#0F4C5C]" /> Créneaux de Réservation Disponibles
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {state.reservationSlots.map((slot) => (
+                <span
+                  key={slot}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 font-mono text-xs font-semibold text-slate-800"
+                >
+                  {slot}
+                  <button
+                    onClick={() => updateReservationSlots(state.reservationSlots.filter((s) => s !== slot))}
+                    className="text-slate-400 hover:text-rose-600"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 pt-2 border-t border-slate-100">
+              <input
+                type="time"
+                value={newSlot}
+                onChange={(e) => setNewSlot(e.target.value)}
+                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newSlot || state.reservationSlots.includes(newSlot)) return;
+                  updateReservationSlots([...state.reservationSlots, newSlot].sort());
+                }}
+                className="rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-xs font-semibold text-white"
+              >
+                + Ajouter créneau
+              </button>
+            </div>
           </div>
         </div>
       )}

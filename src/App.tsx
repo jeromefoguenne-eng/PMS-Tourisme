@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminPanelModule } from './components/AdminPanelModule';
 import { AuthModal } from './components/AuthModal';
 import { CatalogModule } from './components/CatalogModule';
@@ -8,6 +8,7 @@ import { DashboardView } from './components/DashboardView';
 import { GdsModule } from './components/GdsModule';
 import { LandingPage } from './components/LandingPage';
 import { Layout } from './components/Layout';
+import { ProjectsHubView } from './components/ProjectsHubView';
 import { ReportsModule } from './components/ReportsModule';
 import { ReservationsModule } from './components/ReservationsModule';
 import { TicketingModule } from './components/TicketingModule';
@@ -15,9 +16,11 @@ import { TourismInfoModule } from './components/TourismInfoModule';
 import { PmsProvider, usePms } from './store/PmsContext';
 
 const ModuleRouter: React.FC = () => {
-  const { state } = usePms();
+  const { state, currentMember } = usePms();
 
   switch (state.activeModule) {
+    case 'projects_hub':
+      return <ProjectsHubView />;
     case 'dashboard':
       return <DashboardView />;
     case 'catalog':
@@ -37,17 +40,24 @@ const ModuleRouter: React.FC = () => {
     case 'curriculum':
       return <CurriculumModule />;
     case 'admin_panel':
-      return <AdminPanelModule />;
+      return currentMember.role === 'admin' ? <AdminPanelModule /> : <ProjectsHubView />;
     default:
-      return <DashboardView />;
+      return <ProjectsHubView />;
   }
 };
 
-export function App() {
-  const [showLanding, setShowLanding] = useState(true);
+const AppShell: React.FC = () => {
+  const { isAuthenticated } = usePms();
+  const [showLanding, setShowLanding] = useState(!isAuthenticated);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      setShowLanding(false);
+    }
+  }, [isAuthenticated]);
 
   return (
-    <PmsProvider>
+    <>
       {showLanding ? (
         <LandingPage onEnterApp={() => setShowLanding(false)} />
       ) : (
@@ -56,6 +66,14 @@ export function App() {
         </Layout>
       )}
       <AuthModal />
+    </>
+  );
+};
+
+export function App() {
+  return (
+    <PmsProvider>
+      <AppShell />
     </PmsProvider>
   );
 }

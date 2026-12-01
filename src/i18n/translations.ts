@@ -43,6 +43,7 @@ export const translations: Record<
     resetBtn: 'Reset',
     resetConfirm: 'Réinitialiser toutes les données de la simulation à leur état initial ?',
     modules: {
+      projects_hub: 'Mes Projets & Équipe',
       dashboard: 'Tableau de bord',
       catalog: '1. Paramétrage & Catalogue',
       reservations: '2. Réservations',
@@ -85,6 +86,7 @@ export const translations: Record<
     resetBtn: 'Reset',
     resetConfirm: 'Reset all simulation data to the initial state?',
     modules: {
+      projects_hub: 'My Projects & Team',
       dashboard: 'Dashboard',
       catalog: '1. Setup & Catalog',
       reservations: '2. Reservations',

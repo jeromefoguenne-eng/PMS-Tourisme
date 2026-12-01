@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { initialCircuits, initialGdsCars, initialGdsFlights, initialGdsHotels, initialProducts } from '../data/initialData';
+import {
+  initialCircuits,
+  initialGdsCars,
+  initialGdsFlights,
+  initialGdsHotels,
+  initialMembers,
+  initialProducts,
+} from '../data/initialData';
+import { hashPassword, sanitizeCsvCell, validatePasswordStrength } from '../lib/security';
 import {
   calculateCircuitFinancials,
   calculateProductUnitPriceEur,
@@ -85,5 +93,20 @@ describe('PMS-T GDS Amadeus Engine', () => {
     const rTtp = run('TTP');
     expect(rTtp.outputLines[0].text).toContain('ETICKET ÉMIS');
     expect(pnrs[0].ticketIssued).toBe(true);
+  });
+});
+
+describe('OpenTourismPMS Security', () => {
+  it('verifies admin salted SHA-256 hash matches without storing plaintext', async () => {
+    const admin = initialMembers.find((m) => m.role === 'admin')!;
+    const computed = await hashPassword('admin@opentourismpms.org', 'Ronald1984@');
+    expect(admin.password).toBe(computed);
+    expect(admin.password).not.toContain('Ronald');
+  });
+
+  it('enforces strong password policy and CSV injection sanitization', () => {
+    expect(validatePasswordStrength('weak')).not.toBeNull();
+    expect(validatePasswordStrength('Strong123@')).toBeNull();
+    expect(sanitizeCsvCell('=CMD()')).toBe(`"'=CMD()"`);
   });
 });

@@ -30,7 +30,6 @@ export const AdminPanelModule: React.FC = () => {
     currentMember,
     memberStats,
     siteVisits,
-    switchAccount,
     toggleMemberStatus,
     changeMemberRole,
     deleteMember,
@@ -343,12 +342,6 @@ export const AdminPanelModule: React.FC = () => {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() => switchAccount(m.id)}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          Ouvrir
-                        </button>
                         {m.role !== 'admin' && (
                           <>
                             <button

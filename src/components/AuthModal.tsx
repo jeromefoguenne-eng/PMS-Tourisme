@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Building2, CheckCircle2, FileCheck2, Lock, ShieldCheck, UserPlus, X } from 'lucide-react';
+import { Building2, FileCheck2, Lock, LogOut, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
 import type { OrganizationType } from '../types/pms';
 
@@ -7,11 +7,11 @@ export const AuthModal: React.FC = () => {
   const {
     isAuthModalOpen,
     setAuthModalOpen,
-    members,
     currentMember,
+    isAuthenticated,
     loginMember,
     registerMember,
-    switchAccount,
+    logoutMember,
   } = usePms();
 
   const [tab, setTab] = useState<'login' | 'register'>('register');
@@ -24,8 +24,9 @@ export const AuthModal: React.FC = () => {
   // Register state
   const [ownerName, setOwnerName] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [companyType, setCompanyType] = useState<OrganizationType>('resort');
-  const [country, setCountry] = useState('Bénin');
+  const [companyType, setCompanyType] = useState<OrganizationType>('agency');
+  const [country, setCountry] = useState('');
+  const [city, setCity] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPass, setRegPass] = useState('');
   const [charterAccepted, setCharterAccepted] = useState(false);
@@ -36,7 +37,10 @@ export const AuthModal: React.FC = () => {
     e.preventDefault();
     const res = await loginMember(loginEmail, loginPass);
     if (!res.ok) setError(res.error ?? 'Erreur de connexion');
-    else setError('');
+    else {
+      setError('');
+      setLoginPass('');
+    }
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -47,11 +51,15 @@ export const AuthModal: React.FC = () => {
       ownerName,
       companyName,
       companyType,
-      country,
+      country: country || 'International',
+      city: city || 'Ville principale',
       charterAccepted,
     });
     if (!res.ok) setError(res.error ?? 'Erreur d’inscription');
-    else setError('');
+    else {
+      setError('');
+      setRegPass('');
+    }
   };
 
   return (
@@ -64,38 +72,30 @@ export const AuthModal: React.FC = () => {
             <div>
               <h2 className="text-base font-bold">Espace Membre OpenTourismPMS</h2>
               <p className="text-xs text-teal-200">
-                Connecté actuellement : <strong>{currentMember.companyName}</strong> ({currentMember.ownerName})
+                {isAuthenticated
+                  ? `Connecté : ${currentMember.companyName} (${currentMember.ownerName})`
+                  : 'Connectez-vous ou créez votre espace entreprise gratuit'}
               </p>
             </div>
           </div>
-          <button
-            onClick={() => setAuthModalOpen(false)}
-            className="rounded-lg p-1.5 text-teal-100 hover:bg-white/10 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Quick Demo Account Switcher */}
-        <div className="bg-slate-50 border-b border-slate-200 px-6 py-3">
-          <div className="text-[11px] font-bold uppercase text-slate-500 mb-2">
-            Changement rapide d’espace sauvegardé ({members.length} comptes) :
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {members.map((m) => (
+          <div className="flex items-center gap-2">
+            {isAuthenticated && (
               <button
-                key={m.id}
-                onClick={() => switchAccount(m.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
-                  currentMember.id === m.id
-                    ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-[#0F4C5C]'
-                }`}
+                onClick={() => {
+                  logoutMember();
+                  setAuthModalOpen(false);
+                }}
+                className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
               >
-                {m.role === 'admin' ? '👑 ' : '🏢 '}
-                {m.companyName}
+                <LogOut className="h-3.5 w-3.5" /> Déconnexion
               </button>
-            ))}
+            )}
+            <button
+              onClick={() => setAuthModalOpen(false)}
+              className="rounded-lg p-1.5 text-teal-100 hover:bg-white/10 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         </div>
 
@@ -144,7 +144,7 @@ export const AuthModal: React.FC = () => {
                   type="email"
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="contact@beninevasion.bj"
+                  placeholder="vous@votre-entreprise.com"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
                   required
                 />
@@ -155,14 +155,10 @@ export const AuthModal: React.FC = () => {
                   type="password"
                   value={loginPass}
                   onChange={(e) => setLoginPass(e.target.value)}
-                  placeholder="••••••"
+                  placeholder="••••••••"
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm"
                   required
                 />
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Comptes démo : <code>contact@beninevasion.bj</code> (mdp: <code>demo</code>) ou{' '}
-                <code>admin@opentourismpms.org</code> (mdp: <code>admin</code>).
               </div>
               <button
                 type="submit"
@@ -179,7 +175,7 @@ export const AuthModal: React.FC = () => {
                   <input
                     value={ownerName}
                     onChange={(e) => setOwnerName(e.target.value)}
-                    placeholder="Ex: Nadine Houngbédji"
+                    placeholder="Ex: Marie Martin"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     required
                   />
@@ -189,7 +185,7 @@ export const AuthModal: React.FC = () => {
                   <input
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Ex: Hôtel Le Palmier Grand-Popo"
+                    placeholder="Ex: Office de Tourisme / Hôtel..."
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     required
                   />
@@ -201,21 +197,33 @@ export const AuthModal: React.FC = () => {
                     onChange={(e) => setCompanyType(e.target.value as OrganizationType)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                   >
+                    <option value="agency">Agence réceptive / Office de tourisme</option>
                     <option value="resort">Hôtel / Écolodge / Station</option>
-                    <option value="agency">Agence réceptive / Tour-opérateur</option>
                     <option value="park">Parc naturel / Site touristique</option>
                     <option value="museum">Musée / Centre culturel</option>
                     <option value="cruise">Croisière / Excursions fluviales</option>
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Pays</label>
-                  <input
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
-                    required
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Ville</label>
+                    <input
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="Ville"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Pays</label>
+                    <input
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      placeholder="Pays"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                      required
+                    />
+                  </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1">Email</label>
@@ -229,13 +237,15 @@ export const AuthModal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Mot de passe</label>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                    Mot de passe (8+ car., Maj, Chiffre, Spécial)
+                  </label>
                   <input
                     type="password"
                     value={regPass}
                     onChange={(e) => setRegPass(e.target.value)}
-                    placeholder="Minimum 4 caractères"
-                    minLength={4}
+                    placeholder="Ex: Tourisme2026@"
+                    minLength={8}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     required
                   />
@@ -248,7 +258,7 @@ export const AuthModal: React.FC = () => {
                   <FileCheck2 className="h-4 w-4 text-amber-600" />
                   Charte d’Utilisation & de Partage des Statistiques — OpenTourismPMS
                 </div>
-                <div className="h-28 overflow-y-auto rounded-lg bg-white p-3 text-[11px] text-slate-700 leading-relaxed border border-amber-100 space-y-1.5">
+                <div className="h-24 overflow-y-auto rounded-lg bg-white p-3 text-[11px] text-slate-700 leading-relaxed border border-amber-100 space-y-1.5">
                   <p>
                     <strong>1. Accès libre et open-source :</strong> OpenTourismPMS est mis à disposition gratuitement
                     pour les professionnels du tourisme, de l’hôtellerie et les établissements de formation.
@@ -262,12 +272,8 @@ export const AuthModal: React.FC = () => {
                   </p>
                   <p>
                     <strong>3. Finalité et confidentialité :</strong> Ces statistiques servent exclusivement au pilotage
-                    de la plateforme, aux études sectorielles/pédagogiques et à l’amélioration continue d’OpenTourismPMS.
-                    Le membre conserve l’entière propriété de ses fichiers clients et paramètres internes.
-                  </p>
-                  <p>
-                    <strong>4. Sauvegarde :</strong> Chaque membre dispose d’un espace isolé et peut à tout moment
-                    exporter ses données au format JSON ou CSV.
+                    de la plateforme et à l’amélioration continue d’OpenTourismPMS. Le membre conserve l’entière
+                    propriété de ses fichiers clients et paramètres internes.
                   </p>
                 </div>
                 <label className="flex items-start gap-2 text-xs font-semibold text-slate-800 cursor-pointer pt-1">

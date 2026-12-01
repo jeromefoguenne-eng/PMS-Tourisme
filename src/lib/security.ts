@@ -14,6 +14,25 @@ export async function hashPassword(email: string, password: string): Promise<str
 }
 
 /**
+ * Enforces strong password policy on registration.
+ */
+export function validatePasswordStrength(password: string): string | null {
+  if (password.length < 8) {
+    return 'Le mot de passe doit contenir au moins 8 caractères.';
+  }
+  if (!/[A-Z]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins une lettre majuscule.';
+  }
+  if (!/[0-9]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins un chiffre.';
+  }
+  if (!/[^A-Za-z0-9]/.test(password)) {
+    return 'Le mot de passe doit contenir au moins un caractère spécial (ex: @, !, #).';
+  }
+  return null;
+}
+
+/**
  * Prevents CSV Formula Injection (CWE-1236) in Excel/LibreOffice exports.
  */
 export function sanitizeCsvCell(value: string | number): string {
