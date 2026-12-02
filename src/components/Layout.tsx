@@ -77,9 +77,13 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
         type="button"
         onClick={onGoHome}
         title="Retour à la page d’accueil"
-        className="flex w-full items-center justify-center px-3 py-5 border-b border-slate-200 bg-white hover:bg-slate-50 transition"
+        className="flex w-full items-center justify-center px-2 py-2 border-b border-slate-200 bg-white hover:bg-slate-50 transition overflow-hidden"
       >
-        <img src={logoUrl} alt="OpenTourismPMS" className="h-14 w-auto object-contain" />
+        <img
+          src={logoUrl}
+          alt="OpenTourismPMS"
+          className="w-full h-24 object-cover object-center scale-110"
+        />
       </button>
 
       {/* Navigation (RBAC filtered for Admin and Staff) */}
@@ -135,14 +139,14 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 no-print">
+      <aside className="hidden lg:block w-72 shrink-0 no-print">
         <SidebarContent />
       </aside>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden no-print">
-          <div className="w-64 h-full">
+          <div className="w-72 h-full">
             <SidebarContent />
           </div>
           <div className="flex-1 bg-black/40" onClick={() => setMobileMenuOpen(false)}>

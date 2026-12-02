@@ -73,8 +73,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
     <div className="min-h-screen bg-white text-slate-900 flex flex-col">
       {/* Top Navbar (White dominant, clean logo without extra pill) */}
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-20 sm:h-24">
-          <img src={logoUrl} alt="OpenTourismPMS" className="h-14 sm:h-20 w-auto object-contain" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-24 sm:h-28">
+          <img src={logoUrl} alt="OpenTourismPMS" className="h-20 sm:h-24 w-auto object-contain" />
 
           <div className="flex items-center gap-2.5">
             <button
