@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Cloud,
   GraduationCap,
   Lock,
   Play,
@@ -12,6 +13,11 @@ import {
 } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
 import type { OrganizationType } from '../types/pms';
+import {
+  HeroDashboardPreview,
+  MultiProjectCloudPreview,
+  TicketingCircuitsPreview,
+} from './LandingAnimatedPreviews';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -23,9 +29,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
     usePms();
 
   const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismpms.jpg`;
-  const promo1 = `${import.meta.env.BASE_URL}promo-1.jpg`;
-  const promo2 = `${import.meta.env.BASE_URL}promo-2.jpg`;
-  const promo3 = `${import.meta.env.BASE_URL}promo-3.jpg`;
 
   // Inline auth state
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
@@ -101,19 +104,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
         </div>
       </header>
 
-      {/* Hero Section with Hero Product Screenshot */}
+      {/* Hero Section with Live Animated Dashboard Preview */}
       <section className="bg-gradient-to-b from-white via-cyan-50/30 to-white border-b border-slate-100 pt-12 pb-16 px-4 sm:px-6">
         <div className="mx-auto max-w-6xl text-center space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3.5 py-1 text-xs font-semibold text-[#EA580C] border border-orange-200">
-            <Sparkles className="h-3.5 w-3.5" /> Plateforme Tout-en-Un · Tourisme, Loisirs & Formation
+            <Sparkles className="h-3.5 w-3.5" /> Plateforme Tout-en-Un · Tourisme, Loisirs, Formation & Cloud Sync
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight text-slate-900">
             Pilotez votre activité <span className="text-[#0891B2]">touristique</span> en toute{' '}
             <span className="text-[#F97316]">simplicité</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
-            Réservations, visites, circuits, billetterie QR, CRM clients, facturation modulaire et gestion d’équipe —
-            accessible gratuitement en ligne pour les acteurs du tourisme et les écoles.
+            Réservations en direct, billetterie QR, circuits rentables, CRM clients, terminal GDS, gestion d’équipe et
+            sauvegarde cloud gratuite multi-appareils — avec démonstration interactive guidée.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -139,30 +142,26 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
             </a>
           </div>
 
-          {/* Hero Product Screenshot */}
-          <div className="mt-10 rounded-2xl border border-slate-200 bg-white p-2 sm:p-3 shadow-xl">
-            <img
-              src={promo1}
-              alt="Aperçu Tableau de bord et Réservations OpenTourismPMS"
-              className="w-full rounded-xl object-cover border border-slate-100"
-            />
+          {/* Live Animated Hero Product Preview */}
+          <div className="mt-10">
+            <HeroDashboardPreview />
           </div>
         </div>
       </section>
 
-      {/* Promotional Showcase 1: Ticketing & Tour Builder */}
+      {/* Promotional Showcase 1: Animated QR Ticketing & Tour Builder */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 py-16 space-y-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-5 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-lg bg-cyan-50 px-3 py-1 text-xs font-bold text-[#0891B2]">
-              Billetterie QR & Rentabilité Circuits
+              Billetterie QR, Caisse & Rentabilité Circuits
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
               Vendez vos billets et calculez vos marges en un coup d’œil
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Émettez des billets avec QR code scannable, suivez vos encaissements (Espèces, Carte, Mobile Money) et
-              construisez des circuits rentables avec calcul automatique du seuil de rentabilité.
+              Émettez des billets avec QR code scannable en temps réel, encaissez vos visiteurs (Espèces, Carte,
+              Mobile Money) et concevez des circuits avec calcul instantané du seuil de rentabilité.
             </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
               <li className="flex items-center gap-2">
@@ -173,48 +172,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
                 <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Contrôle d’accès QR & clôture de caisse
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Double devise automatique (FCFA / EUR)
+                <CheckCircle2 className="h-4 w-4 text-[#0891B2] shrink-0" /> Double devise automatique (EUR / FCFA)
               </li>
             </ul>
           </div>
-          <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
-            <img
-              src={promo2}
-              alt="Billetterie QR et Calculateur de marge OpenTourismPMS"
-              className="w-full rounded-xl object-cover border border-slate-100"
-            />
+          <div className="lg:col-span-7">
+            <TicketingCircuitsPreview />
           </div>
         </div>
 
-        {/* Promotional Showcase 2: Multi-Projects, Team Permissions & GDS */}
+        {/* Promotional Showcase 2: Multi-Projects, Cloud Sync, Team Permissions & Pedagogical Track */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 order-2 lg:order-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
-            <img
-              src={promo3}
-              alt="Gestion multi-projets, équipe et Terminal GDS Amadeus"
-              className="w-full rounded-xl object-cover border border-slate-100"
-            />
+          <div className="lg:col-span-7 order-2 lg:order-1">
+            <MultiProjectCloudPreview />
           </div>
           <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-lg bg-orange-50 px-3 py-1 text-xs font-bold text-[#EA580C]">
-              Multi-Projets, Équipe & CRM Clients
+              Multi-Projets, Cloud Supabase & CRM Clients
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
-              Un seul compte pour gérer tous vos établissements et vos équipes
+              Vos projets, vos équipes et vos clients sauvegardés partout
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Créez autant de projets que nécessaire (offices de tourisme, parcs, musées, agences), déléguez des accès
-              précis à votre personnel et fidélisez vos visiteurs grâce au CRM intégré.
+              Créez autant d’établissements que nécessaire (offices de tourisme, parcs, musées, agences), déléguez des
+              accès précis à votre personnel et retrouvez vos données synchronisées sur tous vos appareils.
             </p>
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <Building2 className="h-4 w-4 text-[#0891B2] mb-1" />
-                <div className="text-xs font-bold text-slate-900">100 % Personnalisable</div>
+                <div className="text-xs font-bold text-slate-900">100 % Modulaire</div>
                 <div className="text-[11px] text-slate-500">Tarifs, créneaux & billets</div>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <Cloud className="h-4 w-4 text-emerald-600 mb-1" />
+                <div className="text-xs font-bold text-slate-900">Cloud Pérenne</div>
+                <div className="text-[11px] text-slate-500">Sync auto multi-appareils</div>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <GraduationCap className="h-4 w-4 text-[#F97316] mb-1" />
-                <div className="text-xs font-bold text-slate-900">Parcours Pédagogique</div>
+                <div className="text-xs font-bold text-slate-900">Parcours Guidé</div>
                 <div className="text-[11px] text-slate-500">6 niveaux & 22 scénarios</div>
               </div>
             </div>
