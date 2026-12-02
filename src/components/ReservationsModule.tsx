@@ -1,11 +1,29 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, CalendarRange, CheckCircle2, CreditCard, FileText, Plus, QrCode, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CalendarRange,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  FileText,
+  Plus,
+  QrCode,
+  XCircle,
+} from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { usePms } from '../store/PmsContext';
+import type { Reservation } from '../types/pms';
 import { calculateReservationTotals, formatMoney } from '../utils/currency';
 
 export const ReservationsModule: React.FC = () => {
-  const { state, createReservation, updateReservationStatus, resolveReservationClaim, updateProductFill } = usePms();
+  const {
+    state,
+    createReservation,
+    updateReservationStatus,
+    updateReservationDetails,
+    resolveReservationClaim,
+  } = usePms();
 
   const [productId, setProductId] = useState(state.products[0]?.id ?? '');
   const [clientName, setClientName] = useState('');
@@ -21,6 +39,13 @@ export const ReservationsModule: React.FC = () => {
   const [specialRequests, setSpecialRequests] = useState('');
   const [voucherModalRef, setVoucherModalRef] = useState<string | null>(null);
   const [invoiceModalRef, setInvoiceModalRef] = useState<string | null>(null);
+
+  // Timeline state (OpenHotelPMS-style drag & drop)
+  const [horizon, setHorizon] = useState<7 | 14>(7);
+  const [startOffset, setStartOffset] = useState(0);
+  const [draggedResId, setDraggedResId] = useState<string | null>(null);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const [editingRes, setEditingRes] = useState<Reservation | null>(null);
 
   const selectedProduct = state.products.find((p) => p.id === productId) ?? state.products[0];
   const isAccommodation = selectedProduct?.category === 'accommodation';
@@ -80,34 +105,78 @@ export const ReservationsModule: React.FC = () => {
 
   const timelineDays = useMemo(() => {
     const base = new Date(state.clock.date + 'T12:00:00');
-    return Array.from({ length: 6 }, (_, i) => {
+    return Array.from({ length: horizon }, (_, i) => {
       const d = new Date(base);
-      d.setDate(base.getDate() + i);
+      d.setDate(base.getDate() + startOffset + i);
       return {
         iso: d.toISOString().slice(0, 10),
         label: d.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }),
+        isToday: d.toISOString().slice(0, 10) === state.clock.date,
       };
     });
-  }, [state.clock.date]);
+  }, [state.clock.date, horizon, startOffset]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">2. Réservations, Timeline & Relation Client</h1>
         <p className="text-sm text-slate-500">
-          Timeline des capacités, ajustement du taux de remplissage, prise de réservation, vouchers QR et factures.
+          Glissez-déposez vos réservations sur le tableau des dates, cliquez sur un créneau pour réserver ou sur un bloc pour modifier son horaire.
         </p>
       </div>
 
-      {/* Interactive Timeline & Fill Rate Editor */}
+      {/* Interactive Drag-and-Drop Timeline Table (OpenHotelPMS style) */}
       <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <CalendarRange className="h-4 w-4 text-[#0891B2]" /> Timeline & Ajustement du Taux de Remplissage
-          </h2>
-          <span className="text-xs text-slate-400">
-            Modifiez directement les places occupées, la capacité ou le curseur (%)
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <CalendarRange className="h-4 w-4 text-[#0891B2]" /> Timeline Planning — Ligne du temps
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Le taux de remplissage s’ajuste automatiquement selon les réservations placées. Glissez-déposez un bloc pour changer sa date ou activité.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+              <button
+                type="button"
+                onClick={() => setStartOffset((o) => o - 3)}
+                className="rounded p-1 hover:bg-white"
+                title="Jours précédents"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setStartOffset(0)}
+                className="px-2 py-1 font-semibold text-[#0891B2] hover:bg-white rounded"
+              >
+                Aujourd’hui
+              </button>
+              <button
+                type="button"
+                onClick={() => setStartOffset((o) => o + 3)}
+                className="rounded p-1 hover:bg-white"
+                title="Jours suivants"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 font-semibold">
+              {([7, 14] as const).map((h) => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => setHorizon(h)}
+                  className={`rounded px-2.5 py-1 ${horizon === h ? 'bg-white text-[#0891B2] shadow-xs' : 'text-slate-600'}`}
+                >
+                  {h} jours
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {state.products.filter((p) => p.active).length === 0 ? (
@@ -115,79 +184,126 @@ export const ReservationsModule: React.FC = () => {
             Aucune activité configurée. Ajoutez vos produits dans le module 1 (Paramétrage & Catalogue).
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
             <table className="w-full text-left text-xs min-w-[820px] border-collapse">
               <thead className="border-b border-slate-200 text-slate-500 uppercase bg-slate-50">
                 <tr>
-                  <th className="py-2.5 px-3 w-52">Activité & Taux</th>
+                  <th className="py-2.5 px-3 w-52 sticky left-0 bg-slate-50 z-10">Activité & Remplissage</th>
                   {timelineDays.map((d) => (
-                    <th key={d.iso} className="py-2.5 px-2 text-center font-mono text-[11px] border-l border-slate-200">
+                    <th
+                      key={d.iso}
+                      className={`py-2.5 px-2 text-center font-mono text-[11px] border-l border-slate-200 min-w-[96px] ${
+                        d.isToday ? 'bg-cyan-50 text-[#0891B2] font-bold' : ''
+                      }`}
+                    >
                       {d.label}
                     </th>
                   ))}
-                  <th className="py-2.5 pl-3 w-56 border-l border-slate-200">Ajuster remplissage</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {state.products
                   .filter((p) => p.active)
                   .map((prod) => {
-                    const pct = Math.min(100, Math.round((prod.bookedCount / Math.max(1, prod.capacity)) * 100));
+                    const activePax = state.reservations
+                      .filter(
+                        (r) =>
+                          r.productId === prod.id &&
+                          r.status !== 'cancelled' &&
+                          r.status !== 'refunded' &&
+                          r.status !== 'waitlist'
+                      )
+                      .reduce((sum, r) => sum + r.adults + r.children, 0);
+                    const pct = Math.min(100, Math.round((activePax / Math.max(1, prod.capacity)) * 100));
                     const fillColor =
                       pct >= 95
                         ? 'bg-rose-600 text-white'
                         : pct >= 70
                           ? 'bg-amber-500 text-white'
                           : 'bg-emerald-600 text-white';
-                    const fillBorder =
-                      pct >= 95
-                        ? 'border-rose-200 bg-rose-50/40'
-                        : pct >= 70
-                          ? 'border-amber-200 bg-amber-50/40'
-                          : 'border-emerald-200 bg-emerald-50/30';
 
                     return (
-                      <tr key={prod.id} className="hover:bg-slate-50/50">
-                        <td className="py-2.5 px-3 align-top">
+                      <tr key={prod.id} className="hover:bg-slate-50/40">
+                        <td className="py-2.5 px-3 align-top sticky left-0 bg-white z-10 border-r border-slate-100">
                           <div className="font-bold text-slate-900 truncate max-w-[190px]">{prod.name}</div>
-                          <div className="mt-1 flex items-center gap-1.5">
+                          <div className="mt-1 flex items-center gap-1.5 flex-wrap">
                             <span className="font-mono text-[10px] text-[#0891B2]">{prod.code}</span>
                             <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${fillColor}`}>
-                              {pct}% {pct >= 95 ? 'Complet' : pct >= 70 ? 'Bientôt plein' : 'Dispo'}
+                              {pct}% ({activePax}/{prod.capacity}) ·{' '}
+                              {pct >= 95 ? 'Complet' : pct >= 70 ? 'Bientôt plein' : 'Dispo'}
                             </span>
                           </div>
                         </td>
 
                         {timelineDays.map((d) => {
+                          const cellKey = `${prod.id}|${d.iso}`;
                           const dayBookings = state.reservations.filter(
                             (r) => r.productId === prod.id && r.date === d.iso && r.status !== 'cancelled'
                           );
+                          const dayPax = dayBookings
+                            .filter((b) => b.status !== 'waitlist' && b.status !== 'refunded')
+                            .reduce((s, b) => s + b.adults + b.children, 0);
+                          const dayPct = Math.round((dayPax / Math.max(1, prod.capacity)) * 100);
+                          const cellBg =
+                            dragOverKey === cellKey
+                              ? 'bg-cyan-100 ring-2 ring-inset ring-[#0891B2]'
+                              : dayPct >= 95
+                                ? 'bg-rose-50/60'
+                                : dayPct >= 70
+                                  ? 'bg-amber-50/60'
+                                  : '';
+
                           return (
                             <td
                               key={d.iso}
+                              onDragOver={(e) => {
+                                e.preventDefault();
+                                setDragOverKey(cellKey);
+                              }}
+                              onDragLeave={() => setDragOverKey(null)}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                setDragOverKey(null);
+                                if (draggedResId) {
+                                  updateReservationDetails(draggedResId, { productId: prod.id, date: d.iso });
+                                  setDraggedResId(null);
+                                }
+                              }}
                               onClick={() => {
                                 setProductId(prod.id);
                                 setDate(d.iso);
                               }}
-                              title={`Cliquer pour placer une réservation le ${d.label}`}
-                              className={`py-2 px-1.5 align-top border-l border-slate-200 cursor-pointer transition hover:ring-2 hover:ring-inset hover:ring-[#0891B2] ${fillBorder}`}
+                              title={`Cliquer pour réserver le ${d.label} ou déposer une réservation`}
+                              className={`py-2 px-1.5 align-top border-l border-slate-200 cursor-pointer transition hover:bg-cyan-50/40 ${cellBg}`}
                             >
                               {dayBookings.length === 0 ? (
-                                <div className="h-10 flex items-center justify-center text-[10px] text-slate-400 hover:text-[#0891B2] font-medium">
-                                  + Coller
+                                <div className="h-10 flex items-center justify-center text-[10px] text-slate-300 hover:text-[#0891B2] font-semibold">
+                                  +
                                 </div>
                               ) : (
                                 <div className="space-y-1">
                                   {dayBookings.map((b) => (
                                     <div
                                       key={b.id}
-                                      className={`rounded px-1.5 py-1 text-[10px] font-semibold truncate ${
+                                      draggable
+                                      onDragStart={(e) => {
+                                        e.stopPropagation();
+                                        setDraggedResId(b.id);
+                                      }}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditingRes(b);
+                                      }}
+                                      title="Glisser pour déplacer · Cliquer pour modifier le créneau/détails"
+                                      className={`rounded-md px-1.5 py-1 text-[10px] font-semibold truncate cursor-grab active:cursor-grabbing shadow-2xs ${
                                         b.status === 'waitlist'
                                           ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                                          : 'bg-[#0891B2] text-white'
+                                          : b.status === 'paid'
+                                            ? 'bg-emerald-600 text-white'
+                                            : 'bg-[#0891B2] text-white'
                                       }`}
                                     >
-                                      {b.clientName.split(' ')[0]} ({b.adults + b.children})
+                                      {b.timeSlot} · {b.clientName.split(' ')[0]} ({b.adults + b.children})
                                     </div>
                                   ))}
                                 </div>
@@ -195,41 +311,6 @@ export const ReservationsModule: React.FC = () => {
                             </td>
                           );
                         })}
-
-                        <td className="py-2.5 pl-3 border-l border-slate-200">
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="range"
-                              min={0}
-                              max={100}
-                              value={pct}
-                              onChange={(e) => {
-                                const targetPct = Number(e.target.value);
-                                const nextBooked = Math.round((targetPct / 100) * prod.capacity);
-                                updateProductFill(prod.id, nextBooked);
-                              }}
-                              className="w-20 accent-[#0891B2] cursor-pointer"
-                            />
-                            <input
-                              type="number"
-                              min={0}
-                              max={prod.capacity}
-                              value={prod.bookedCount}
-                              onChange={(e) => updateProductFill(prod.id, Number(e.target.value))}
-                              title="Places occupées"
-                              className="w-11 rounded border border-slate-200 px-1 py-1 text-center font-bold"
-                            />
-                            <span className="text-slate-400">/</span>
-                            <input
-                              type="number"
-                              min={1}
-                              value={prod.capacity}
-                              onChange={(e) => updateProductFill(prod.id, prod.bookedCount, Number(e.target.value))}
-                              title="Capacité max"
-                              className="w-11 rounded border border-slate-200 px-1 py-1 text-center font-semibold"
-                            />
-                          </div>
-                        </td>
                       </tr>
                     );
                   })}
@@ -648,6 +729,110 @@ export const ReservationsModule: React.FC = () => {
             >
               Imprimer / Exporter Facture PDF
             </button>
+          </div>
+        </div>
+      )}
+      {/* Edit Reservation Modal (click on timeline block) */}
+      {editingRes && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <div className="font-mono text-xs font-bold text-[#0891B2]">{editingRes.reference}</div>
+                <div className="font-bold text-slate-900">{editingRes.clientName}</div>
+              </div>
+              <button onClick={() => setEditingRes(null)} className="text-xs font-semibold text-slate-500">
+                Fermer
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-600 mb-1">Activité</label>
+                <select
+                  value={editingRes.productId}
+                  onChange={(e) => setEditingRes({ ...editingRes, productId: e.target.value })}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                >
+                  {state.products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Date</label>
+                  <input
+                    type="date"
+                    value={editingRes.date}
+                    onChange={(e) => setEditingRes({ ...editingRes, date: e.target.value })}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Créneau / Moment</label>
+                  <select
+                    value={editingRes.timeSlot}
+                    onChange={(e) => setEditingRes({ ...editingRes, timeSlot: e.target.value })}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  >
+                    {state.reservationSlots.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Adultes</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingRes.adults}
+                    onChange={(e) => setEditingRes({ ...editingRes, adults: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-600 mb-1">Enfants</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editingRes.children}
+                    onChange={(e) => setEditingRes({ ...editingRes, children: Number(e.target.value) })}
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                onClick={() => {
+                  updateReservationDetails(editingRes.id, {
+                    productId: editingRes.productId,
+                    date: editingRes.date,
+                    timeSlot: editingRes.timeSlot,
+                    adults: editingRes.adults,
+                    children: editingRes.children,
+                  });
+                  setEditingRes(null);
+                }}
+                className="flex-1 rounded-xl bg-[#0891B2] py-2.5 text-xs font-bold text-white hover:bg-[#0e7490]"
+              >
+                Enregistrer les modifications
+              </button>
+              <button
+                onClick={() => setEditingRes(null)}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-600"
+              >
+                Annuler
+              </button>
+            </div>
           </div>
         </div>
       )}

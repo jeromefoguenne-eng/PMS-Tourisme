@@ -124,6 +124,10 @@ interface PmsContextValue {
     forceWaitlist?: boolean
   ) => Reservation;
   updateReservationStatus: (id: string, status: ReservationStatus) => void;
+  updateReservationDetails: (
+    id: string,
+    updates: { productId?: string; date?: string; timeSlot?: string; adults?: number; children?: number }
+  ) => void;
   resolveReservationClaim: (id: string) => void;
   addCircuit: (circuit: Omit<Circuit, 'id'>) => void;
   updateCircuit: (circuit: Circuit) => void;
@@ -1124,6 +1128,56 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logs: [makeLog(prev, 'Réclamation résolue', `Dossier ${id}`), ...prev.logs],
     }));
 
+  const updateReservationDetails = (
+    id: string,
+    updates: { productId?: string; date?: string; timeSlot?: string; adults?: number; children?: number }
+  ) =>
+    setState((prev) => {
+      const target = prev.reservations.find((r) => r.id === id);
+      if (!target) return prev;
+
+      const nextProductId = updates.productId ?? target.productId;
+      const nextProd = prev.products.find((p) => p.id === nextProductId);
+      const nextAdults = updates.adults ?? target.adults;
+      const nextChildren = updates.children ?? target.children;
+
+      const updatedReservations = prev.reservations.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              productId: nextProductId,
+              productName: nextProd?.name ?? r.productName,
+              date: updates.date ?? r.date,
+              timeSlot: updates.timeSlot ?? r.timeSlot,
+              adults: nextAdults,
+              children: nextChildren,
+            }
+          : r
+      );
+
+      // Recompute bookedCount automatically from active (non-cancelled/non-waitlist) reservations
+      const updatedProducts = prev.products.map((p) => {
+        const totalPax = updatedReservations
+          .filter((r) => r.productId === p.id && r.status !== 'cancelled' && r.status !== 'refunded' && r.status !== 'waitlist')
+          .reduce((sum, r) => sum + r.adults + r.children, 0);
+        return { ...p, bookedCount: totalPax };
+      });
+
+      return {
+        ...prev,
+        reservations: updatedReservations,
+        products: updatedProducts,
+        logs: [
+          makeLog(
+            prev,
+            'Déplacement / Modification réservation',
+            `${target.reference} → ${updates.date ?? target.date} ${updates.timeSlot ?? target.timeSlot}`
+          ),
+          ...prev.logs,
+        ],
+      };
+    });
+
   const addCircuit = (circuit: Omit<Circuit, 'id'>) =>
     setState((prev) => {
       const created: Circuit = { ...circuit, id: `cir-${Date.now()}` };
@@ -1442,6 +1496,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         sendPromoCampaign,
         createReservation,
         updateReservationStatus,
+        updateReservationDetails,
         resolveReservationClaim,
         addCircuit,
         updateCircuit,
