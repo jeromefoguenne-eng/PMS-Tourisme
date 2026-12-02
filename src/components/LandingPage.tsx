@@ -97,12 +97,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
             >
               <Play className="h-3.5 w-3.5" /> Démo
             </button>
-            <button
-              onClick={onEnterApp}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0e7490] shadow-xs"
-            >
-              Ouvrir le PMS <ArrowRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
       </header>
