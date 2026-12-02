@@ -46,7 +46,7 @@ const VISITS_KEY = 'opentourismpms_visits_v2';
 const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v2';
 const projectsListKey = (memberId: string) => `opentourismpms_projects_${memberId}_v2`;
 const activeProjectKey = (memberId: string) => `opentourismpms_active_proj_${memberId}_v2`;
-const projectWsKey = (memberId: string, projectId: string) => `opentourismpms_proj_${memberId}_${projectId}_v2`;
+const projectWsKey = (memberId: string, projectId: string) => `opentourismpms_proj_${memberId}_${projectId}_v3`;
 
 export interface RegisterPayload {
   email: string;
