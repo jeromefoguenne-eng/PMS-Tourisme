@@ -6,6 +6,7 @@ import { CircuitsModule } from './components/CircuitsModule';
 import { CrmModule } from './components/CrmModule';
 import { CurriculumModule } from './components/CurriculumModule';
 import { DashboardView } from './components/DashboardView';
+import { DemoAnimationOverlay } from './components/DemoAnimationOverlay';
 import { LandingPage } from './components/LandingPage';
 import { Layout } from './components/Layout';
 import { ProjectsHubView } from './components/ProjectsHubView';
@@ -50,22 +51,61 @@ const ModuleRouter: React.FC = () => {
 };
 
 const AppShell: React.FC = () => {
-  const { isAuthenticated } = usePms();
+  const { isAuthenticated, state } = usePms();
   const [showLanding, setShowLanding] = useState(!isAuthenticated);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [showDemoOverlay, setShowDemoOverlay] = useState(false);
 
   useEffect(() => {
     if (isAuthenticated) {
       setShowLanding(false);
+      setIsDemoMode(false);
+      setShowDemoOverlay(false);
     }
   }, [isAuthenticated]);
+
+  // Trigger interactive animation every time a tab is clicked in Demo mode
+  useEffect(() => {
+    if (isDemoMode && !showLanding) {
+      setShowDemoOverlay(true);
+    }
+  }, [state.activeModule, isDemoMode, showLanding]);
+
+  const handleStartDemo = () => {
+    setIsDemoMode(true);
+    setShowDemoOverlay(true);
+    setShowLanding(false);
+  };
+
+  const handleExitDemo = () => {
+    setIsDemoMode(false);
+    setShowDemoOverlay(false);
+    setShowLanding(true);
+  };
 
   return (
     <>
       {showLanding ? (
-        <LandingPage onEnterApp={() => setShowLanding(false)} />
+        <LandingPage
+          onEnterApp={() => {
+            setIsDemoMode(false);
+            setShowLanding(false);
+          }}
+          onStartDemo={handleStartDemo}
+        />
       ) : (
-        <Layout onGoHome={() => setShowLanding(true)}>
+        <Layout
+          onGoHome={() => setShowLanding(true)}
+          isDemoMode={isDemoMode}
+          onExitDemo={handleExitDemo}
+        >
           <ModuleRouter />
+          {isDemoMode && showDemoOverlay && (
+            <DemoAnimationOverlay
+              activeModule={state.activeModule}
+              onClose={() => setShowDemoOverlay(false)}
+            />
+          )}
         </Layout>
       )}
       <AuthModal />

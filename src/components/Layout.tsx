@@ -8,6 +8,7 @@ import {
   Globe,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Map,
   Menu,
   RotateCcw,
@@ -39,15 +40,19 @@ const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
   { id: 'admin_panel', icon: ShieldCheck },
 ];
 
-export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void }> = ({
-  children,
-  onGoHome,
-}) => {
+export const Layout: React.FC<{
+  children: React.ReactNode;
+  onGoHome?: () => void;
+  isDemoMode?: boolean;
+  onExitDemo?: () => void;
+}> = ({ children, onGoHome, isDemoMode, onExitDemo }) => {
   const {
     state,
     currentMember,
+    isAuthenticated,
     activeStaff,
     impersonateStaff,
+    logoutMember,
     setAuthModalOpen,
     setLanguage,
     setCurrencyDisplay,
@@ -264,6 +269,30 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{t.resetBtn}</span>
             </button>
+
+            {/* Demo Exit or User Logout button in top-right */}
+            {isDemoMode && onExitDemo && (
+              <button
+                onClick={onExitDemo}
+                className="flex items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#ea580c] transition"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Quitter Démo</span>
+              </button>
+            )}
+            {isAuthenticated && (
+              <button
+                onClick={() => {
+                  logoutMember();
+                  onGoHome?.();
+                }}
+                title="Se déconnecter et retourner à la page d’accueil"
+                className="flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Déconnexion</span>
+              </button>
+            )}
           </div>
         </header>
 

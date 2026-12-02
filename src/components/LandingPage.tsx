@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   GraduationCap,
   Lock,
+  Play,
   ShieldCheck,
   Sparkles,
   UserPlus,
@@ -14,9 +15,10 @@ import type { OrganizationType } from '../types/pms';
 
 interface LandingPageProps {
   onEnterApp: () => void;
+  onStartDemo: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDemo }) => {
   const { setAuthModalOpen, currentMember, isAuthenticated, setLanguage, state, loginMember, registerMember } =
     usePms();
 
@@ -90,6 +92,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
               <UserPlus className="h-3.5 w-3.5 text-[#0891B2]" /> Connexion / Inscription
             </a>
             <button
+              onClick={onStartDemo}
+              className="flex items-center gap-1.5 rounded-xl bg-[#F97316] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#ea580c] shadow-xs"
+            >
+              <Play className="h-3.5 w-3.5" /> Démo
+            </button>
+            <button
               onClick={onEnterApp}
               className="flex items-center gap-1.5 rounded-xl bg-[#0891B2] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0e7490] shadow-xs"
             >
@@ -116,12 +124,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <button
-              onClick={onEnterApp}
+              onClick={onStartDemo}
               className="flex items-center gap-2 rounded-xl bg-[#F97316] px-6 py-3 text-sm font-bold text-white hover:bg-[#ea580c] transition shadow-md"
             >
-              {isAuthenticated ? `Accéder à ${currentMember.companyName}` : 'Essayer la démo en ligne'}{' '}
-              <ArrowRight className="h-4 w-4" />
+              <Play className="h-4 w-4" /> Lancer la Démo interactive
             </button>
+            {isAuthenticated && (
+              <button
+                onClick={onEnterApp}
+                className="flex items-center gap-2 rounded-xl bg-[#0891B2] px-6 py-3 text-sm font-bold text-white hover:bg-[#0e7490] transition shadow-md"
+              >
+                Accéder à {currentMember.companyName} <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
             <a
               href="#espace-membre"
               className="flex items-center gap-2 rounded-xl border border-[#0891B2] bg-white px-6 py-3 text-sm font-semibold text-[#0891B2] hover:bg-cyan-50 transition"
