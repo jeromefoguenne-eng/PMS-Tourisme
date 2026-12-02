@@ -16,6 +16,7 @@ import type {
   Circuit,
   CrmClient,
   CurrencyDisplay,
+  DestinationSite,
   Language,
   MemberAccount,
   MemberUsageStats,
@@ -73,17 +74,18 @@ interface PmsContextValue {
   loginMember: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   registerMember: (payload: RegisterPayload) => Promise<{ ok: boolean; error?: string }>;
   logoutMember: () => void;
-  createProject: (name: string, type: OrganizationType, city: string, country: string) => void;
+  createProject: (name: string, type: OrganizationType, city: string, country: string, currency?: CurrencyDisplay) => void;
   selectProject: (projectId: string) => void;
   deleteProject: (projectId: string) => void;
   addStaffMember: (staff: Omit<StaffMember, 'id' | 'addedAt'>) => void;
   createStaffAccount: (payload: {
     name: string;
     email: string;
-    password: string;
+    password?: string;
     jobTitle: string;
     allowedModules: ModuleId[];
-  }) => Promise<{ ok: boolean; error?: string }>;
+  }) => Promise<{ ok: boolean; error?: string; inviteToken?: string }>;
+  acceptStaffInvite: (email: string, inviteToken: string, newPassword: string) => Promise<{ ok: boolean; error?: string }>;
   updateStaffPermissions: (staffId: string, allowedModules: ModuleId[]) => void;
   toggleStaffActive: (staffId: string) => void;
   removeStaffMember: (staffId: string) => void;
@@ -125,6 +127,10 @@ interface PmsContextValue {
   resolveReservationClaim: (id: string) => void;
   addCircuit: (circuit: Omit<Circuit, 'id'>) => void;
   updateCircuit: (circuit: Circuit) => void;
+  deleteCircuit: (id: string) => void;
+  addDestination: (site: Omit<DestinationSite, 'id'>) => void;
+  updateDestination: (site: DestinationSite) => void;
+  deleteDestination: (id: string) => void;
   sellTicket: (sale: Omit<TicketSale, 'id' | 'ticketNumber' | 'issuedAt' | 'checkedIn'>) => TicketSale;
   toggleTicketCheckIn: (id: string) => void;
   closeCashRegister: () => void;
@@ -491,7 +497,13 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState(loadProjectWorkspace(fallback, info.projects[0], info.ownerId));
   };
 
-  const createProject = (name: string, type: OrganizationType, city: string, country: string) => {
+  const createProject = (
+    name: string,
+    type: OrganizationType,
+    city: string,
+    country: string,
+    currency: CurrencyDisplay = 'EUR'
+  ) => {
     const newProj: ProjectMeta = {
       id: `proj-${Date.now()}`,
       name: name.trim(),
@@ -503,6 +515,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
     // Every newly created project starts blank (isBlank = true) so the user configures it from scratch
     const ws = createInitialPmsState(newProj.name, newProj.type, newProj.country, newProj.city, true);
+    ws.currencyDisplay = currency;
     ws.studentName = currentMember.ownerName;
     localStorage.setItem(projectWsKey(currentMember.id, newProj.id), JSON.stringify(ws));
     setProjects((prev) => [...prev, newProj]);
@@ -537,23 +550,25 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const createStaffAccount = async (payload: {
     name: string;
     email: string;
-    password: string;
+    password?: string;
     jobTitle: string;
     allowedModules: ModuleId[];
-  }): Promise<{ ok: boolean; error?: string }> => {
-    const pwdErr = validatePasswordStrength(payload.password);
-    if (pwdErr) return { ok: false, error: pwdErr };
+  }): Promise<{ ok: boolean; error?: string; inviteToken?: string }> => {
     const emailClean = payload.email.trim().toLowerCase();
     if (members.some((m) => m.email.toLowerCase() === emailClean)) {
       return { ok: false, error: 'Un compte existe déjà avec cet e-mail.' };
     }
 
     const now = new Date().toISOString().slice(0, 10);
-    const passwordHash = await hashPassword(emailClean, payload.password);
+    const inviteToken = `INV-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const tempHash = payload.password
+      ? await hashPassword(emailClean, payload.password)
+      : `PENDING:${inviteToken}`;
+
     const staffMemberAccount: MemberAccount = {
       id: `mem-stf-${Date.now()}`,
       email: payload.email.trim(),
-      password: passwordHash,
+      password: tempHash,
       ownerName: payload.name.trim(),
       companyName: activeProjectMeta.name,
       companyType: activeProjectMeta.type,
@@ -576,6 +591,8 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       allowedModules: payload.allowedModules.length > 0 ? payload.allowedModules : ['dashboard'],
       active: true,
       addedAt: now,
+      inviteToken,
+      passwordSet: Boolean(payload.password),
     };
 
     setMembers((prev) => [...prev, staffMemberAccount]);
@@ -585,9 +602,59 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({
       ...prev,
       staff: [...prev.staff, newStaff],
-      logs: [makeLog(prev, 'Création compte employé', `${newStaff.name} (${newStaff.email})`), ...prev.logs],
+      logs: [makeLog(prev, 'Invitation employé', `${newStaff.name} (${newStaff.email})`), ...prev.logs],
     }));
 
+    return { ok: true, inviteToken };
+  };
+
+  const acceptStaffInvite = async (
+    email: string,
+    inviteToken: string,
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const pwdErr = validatePasswordStrength(newPassword);
+    if (pwdErr) return { ok: false, error: pwdErr };
+    const emailClean = email.trim().toLowerCase();
+    const target = members.find((m) => m.email.toLowerCase() === emailClean && m.employerId);
+    if (!target) {
+      return { ok: false, error: 'Aucune invitation trouvée pour cet e-mail.' };
+    }
+    if (target.password !== `PENDING:${inviteToken.trim().toUpperCase()}` && !target.password.startsWith('PENDING:')) {
+      return { ok: false, error: 'Ce compte a déjà activé son mot de passe. Connectez-vous.' };
+    }
+    if (target.password !== `PENDING:${inviteToken.trim().toUpperCase()}`) {
+      return { ok: false, error: 'Code d’invitation incorrect.' };
+    }
+
+    const passwordHash = await hashPassword(emailClean, newPassword);
+    const updatedMember: MemberAccount = { ...target, password: passwordHash };
+    setMembers((prev) => prev.map((m) => (m.id === target.id ? updatedMember : m)));
+
+    // Mark passwordSet in employer's project staff list
+    if (target.employerId && target.employerProjectId) {
+      try {
+        const raw = localStorage.getItem(projectsListKey(target.employerId));
+        if (raw) {
+          const plist = JSON.parse(raw) as ProjectMeta[];
+          const nextPlist = plist.map((p) =>
+            p.id === target.employerProjectId
+              ? {
+                  ...p,
+                  staff: p.staff.map((s) =>
+                    s.email.toLowerCase() === emailClean ? { ...s, passwordSet: true } : s
+                  ),
+                }
+              : p
+          );
+          localStorage.setItem(projectsListKey(target.employerId), JSON.stringify(nextPlist));
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    activateMemberSession(updatedMember);
     return { ok: true };
   };
 
@@ -1074,6 +1141,36 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       logs: [makeLog(prev, 'Mise à jour circuit', `${circuit.code} (${circuit.participants} pax)`), ...prev.logs],
     }));
 
+  const deleteCircuit = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      circuits: prev.circuits.filter((c) => c.id !== id),
+      logs: [makeLog(prev, 'Suppression circuit', id), ...prev.logs],
+    }));
+
+  const addDestination = (site: Omit<DestinationSite, 'id'>) =>
+    setState((prev) => {
+      const created: DestinationSite = { ...site, id: `dest-${Date.now()}` };
+      return {
+        ...prev,
+        destinations: [created, ...prev.destinations],
+        logs: [makeLog(prev, 'Nouvelle fiche destination', created.name), ...prev.logs],
+      };
+    });
+
+  const updateDestination = (site: DestinationSite) =>
+    setState((prev) => ({
+      ...prev,
+      destinations: prev.destinations.map((d) => (d.id === site.id ? site : d)),
+    }));
+
+  const deleteDestination = (id: string) =>
+    setState((prev) => ({
+      ...prev,
+      destinations: prev.destinations.filter((d) => d.id !== id),
+      logs: [makeLog(prev, 'Suppression fiche destination', id), ...prev.logs],
+    }));
+
   const sellTicket = (sale: Omit<TicketSale, 'id' | 'ticketNumber' | 'issuedAt' | 'checkedIn'>): TicketSale => {
     const created: TicketSale = {
       ...sale,
@@ -1309,6 +1406,7 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteProject,
         addStaffMember,
         createStaffAccount,
+        acceptStaffInvite,
         updateStaffPermissions,
         toggleStaffActive,
         removeStaffMember,
@@ -1347,6 +1445,10 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resolveReservationClaim,
         addCircuit,
         updateCircuit,
+        deleteCircuit,
+        addDestination,
+        updateDestination,
+        deleteDestination,
         sellTicket,
         toggleTicketCheckIn,
         closeCashRegister,

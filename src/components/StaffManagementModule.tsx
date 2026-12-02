@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, KeyRound, Shield, Trash2, UserCheck, UserPlus, Users } from 'lucide-react';
+import { Copy, Eye, KeyRound, Mail, Shield, Trash2, UserCheck, UserPlus, Users } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
 import type { ModuleId } from '../types/pms';
 
@@ -9,7 +9,7 @@ const ASSIGNABLE_MODULES: { id: ModuleId; label: string; desc: string }[] = [
   { id: 'reservations', label: 'Réservations & Timeline', desc: 'Ventes, devis, factures PDF' },
   { id: 'crm', label: 'CRM Clients & Fidélité', desc: 'Coordonnées & campagnes promo' },
   { id: 'circuits', label: 'Circuits & Forfaits', desc: 'Devis circuits & marges' },
-  { id: 'tourism_info', label: 'Office de Tourisme', desc: 'Fiches destination & itinéraires' },
+  { id: 'tourism_info', label: 'Office de Tourisme', desc: 'Fiches destination & brochures' },
   { id: 'ticketing', label: 'Billetterie QR & Caisse', desc: 'Vente billets & clôture caisse' },
   { id: 'gds', label: 'Terminal GDS', desc: 'Commandes vols & PNR' },
   { id: 'reports', label: 'Pilotage & Rapports', desc: 'CA, commissions & exports' },
@@ -28,11 +28,13 @@ export const StaffManagementModule: React.FC = () => {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [jobTitle, setJobTitle] = useState('Chargé(e) de Facturation');
   const [allowedModules, setAllowedModules] = useState<ModuleId[]>(['reservations', 'catalog']);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [lastInvite, setLastInvite] = useState<{ name: string; email: string; token: string; link: string } | null>(
+    null
+  );
+  const [copied, setCopied] = useState(false);
 
   const toggleModule = (mod: ModuleId) => {
     setAllowedModules((prev) => (prev.includes(mod) ? prev.filter((m) => m !== mod) : [...prev, mod]));
@@ -54,62 +56,79 @@ export const StaffManagementModule: React.FC = () => {
     }
   };
 
+  const buildInviteLink = (empEmail: string, token: string) => {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}?invite=${encodeURIComponent(token)}&email=${encodeURIComponent(empEmail)}`;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    setSuccess('');
+    setLastInvite(null);
     const res = await createStaffAccount({
       name,
       email,
-      password,
       jobTitle,
       allowedModules,
     });
     if (!res.ok) {
-      setError(res.error ?? 'Impossible de créer le compte employé.');
+      setError(res.error ?? 'Impossible de créer l’invitation.');
     } else {
-      setSuccess(`Compte créé pour ${name} (${email}). L’employé peut désormais se connecter avec son propre e-mail et mot de passe.`);
+      const token = res.inviteToken ?? '';
+      setLastInvite({
+        name,
+        email,
+        token,
+        link: buildInviteLink(email, token),
+      });
       setName('');
       setEmail('');
-      setPassword('');
     }
+  };
+
+  const copyInviteText = (empName: string, empEmail: string, token: string) => {
+    const link = buildInviteLink(empEmail, token);
+    const text = `Bonjour ${empName},\nVous êtes invité(e) à rejoindre "${state.organization.name}" sur OpenTourismPMS.\nCliquez sur ce lien pour définir votre mot de passe : ${link}\n(Code d'invitation : ${token})`;
+    void navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-          <Users className="h-6 w-6 text-[#0891B2]" /> Gestion du Personnel & Accès ({state.organization.name})
+          <Users className="h-6 w-6 text-[#0891B2]" /> Gestion du Personnel & Invitations ({state.organization.name})
         </h1>
         <p className="text-sm text-slate-500">
-          Créez des comptes individuels pour vos collaborateurs : ils se connectent avec leurs propres identifiants et
-          n’accèdent qu’aux modules que vous autorisez.
+          Invitez vos collaborateurs par e-mail : ils définissent eux-mêmes leur mot de passe et n’accèdent qu’aux
+          modules que vous autorisez.
         </p>
       </div>
 
       {activeStaff && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-xs text-orange-950">
           <span>
             <strong>Mode Test Personnel actif :</strong> Aperçu des droits de <strong>{activeStaff.name}</strong> (
             {activeStaff.jobTitle}).
           </span>
           <button
             onClick={() => impersonateStaff(null)}
-            className="rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+            className="rounded-lg bg-[#F97316] px-4 py-1.5 font-bold text-white hover:bg-[#ea580c]"
           >
-            Revenir en mode Patron
+            ← Revenir en interface normale (Patron)
           </button>
         </div>
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Left 5 cols: Create real staff account */}
+        {/* Left 5 cols: Invite staff member */}
         <form
           onSubmit={handleCreate}
           className="xl:col-span-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-4 h-fit"
         >
           <h2 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-            <UserPlus className="h-4 w-4 text-[#0891B2]" /> Créer un compte collaborateur
+            <UserPlus className="h-4 w-4 text-[#0891B2]" /> Inviter un membre du personnel
           </h2>
 
           {error && (
@@ -117,9 +136,37 @@ export const StaffManagementModule: React.FC = () => {
               {error}
             </div>
           )}
-          {success && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
-              {success}
+
+          {lastInvite && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900 space-y-2">
+              <div className="font-bold">
+                Invitation prête pour {lastInvite.name} ({lastInvite.email})
+              </div>
+              <div className="font-mono text-[11px] bg-white px-2.5 py-1.5 rounded border border-emerald-200">
+                Code : <strong>{lastInvite.token}</strong>
+              </div>
+              <p className="text-[11px] text-emerald-800">
+                Envoyez cette invitation à l’employé pour qu’il définisse lui-même son mot de passe :
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => copyInviteText(lastInvite.name, lastInvite.email, lastInvite.token)}
+                  className="flex items-center gap-1 rounded-lg bg-white border border-emerald-300 px-2.5 py-1.5 font-semibold text-emerald-800"
+                >
+                  <Copy className="h-3.5 w-3.5" /> {copied ? 'Copié !' : 'Copier l’invitation'}
+                </button>
+                <a
+                  href={`mailto:${encodeURIComponent(lastInvite.email)}?subject=${encodeURIComponent(
+                    `Invitation OpenTourismPMS — ${state.organization.name}`
+                  )}&body=${encodeURIComponent(
+                    `Bonjour ${lastInvite.name},\n\nVous êtes invité(e) à rejoindre l'espace "${state.organization.name}" sur OpenTourismPMS.\n\nCliquez sur ce lien pour définir votre mot de passe et accéder à vos modules :\n${lastInvite.link}\n\nCode d'invitation : ${lastInvite.token}`
+                  )}`}
+                  className="flex items-center gap-1 rounded-lg bg-[#0891B2] px-3 py-1.5 font-semibold text-white"
+                >
+                  <Mail className="h-3.5 w-3.5" /> Envoyer l’invitation par mail
+                </a>
+              </div>
             </div>
           )}
 
@@ -158,28 +205,32 @@ export const StaffManagementModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Nom & Prénom</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Lucas Bernard"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                required
-              />
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Nom & Prénom</label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex: Lucas Bernard"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Poste / Fonction</label>
+                <input
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
+                  required
+                />
+              </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Poste / Fonction</label>
-              <input
-                value={jobTitle}
-                onChange={(e) => setJobTitle(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">E-mail de connexion</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                E-mail de connexion de l’employé
+              </label>
               <input
                 type="email"
                 value={email}
@@ -188,26 +239,15 @@ export const StaffManagementModule: React.FC = () => {
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
                 required
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
-                Mot de passe (8+ car., Maj, Chiffre, Spécial)
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Ex: Staff2026@"
-                minLength={8}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
-                required
-              />
+              <p className="mt-1 text-[11px] text-slate-400">
+                L’employé recevra une invitation pour choisir lui-même son mot de passe.
+              </p>
             </div>
           </div>
 
           <div>
             <div className="text-xs font-bold text-slate-700 mb-2 flex items-center gap-1.5">
-              <KeyRound className="h-3.5 w-3.5 text-[#0891B2]" /> Modules autorisés pour cet employé :
+              <KeyRound className="h-3.5 w-3.5 text-[#0891B2]" /> Modules autorisés :
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {ASSIGNABLE_MODULES.map((m) => (
@@ -236,7 +276,7 @@ export const StaffManagementModule: React.FC = () => {
             type="submit"
             className="w-full rounded-xl bg-[#0891B2] py-2.5 text-xs font-bold text-white hover:bg-[#0e7490]"
           >
-            Créer le compte employé & Accorder les accès
+            Créer le compte & Générer l’invitation
           </button>
         </form>
 
@@ -244,19 +284,24 @@ export const StaffManagementModule: React.FC = () => {
         <div className="xl:col-span-7 space-y-3">
           {state.staff.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center text-xs text-slate-400">
-              Aucun membre du personnel inscrit sur ce projet. Créez un compte collaborateur à gauche pour lui donner un
-              accès ciblé (ex: Facturation uniquement, Billetterie, ou Réservations).
+              Aucun membre du personnel invité sur ce projet. Créez une invitation à gauche pour accorder des accès
+              ciblés (ex: Facturation uniquement, Billetterie, ou Réservations).
             </div>
           ) : (
             state.staff.map((st) => (
               <div key={st.id} className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                    <div className="font-bold text-sm text-slate-900 flex items-center gap-2 flex-wrap">
                       {st.name}
                       <span className="rounded-full bg-cyan-50 px-2.5 py-0.5 text-[10px] font-bold text-[#0891B2]">
                         {st.jobTitle}
                       </span>
+                      {!st.passwordSet && st.inviteToken && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                          En attente mot de passe ({st.inviteToken})
+                        </span>
+                      )}
                       {!st.active && (
                         <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
                           Suspendu
@@ -266,13 +311,21 @@ export const StaffManagementModule: React.FC = () => {
                     <div className="text-xs text-slate-500 font-mono mt-0.5">{st.email}</div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {!st.passwordSet && st.inviteToken && (
+                      <button
+                        onClick={() => copyInviteText(st.name, st.email, st.inviteToken!)}
+                        className="flex items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1.5 text-xs font-semibold text-[#0891B2]"
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Copier lien
+                      </button>
+                    )}
                     <button
                       onClick={() => impersonateStaff(activeStaff?.id === st.id ? null : st.id)}
                       className="flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      {activeStaff?.id === st.id ? 'Quitter aperçu' : 'Tester vue'}
+                      {activeStaff?.id === st.id ? 'Quitter vue' : 'Tester vue'}
                     </button>
                     <button
                       onClick={() => toggleStaffActive(st.id)}
@@ -292,7 +345,7 @@ export const StaffManagementModule: React.FC = () => {
 
                 <div className="pt-2 border-t border-slate-100">
                   <div className="text-[11px] font-semibold text-slate-500 flex items-center gap-1 mb-2">
-                    <Shield className="h-3.5 w-3.5 text-[#0891B2]" /> Permissions actives (cliquez pour modifier) :
+                    <Shield className="h-3.5 w-3.5 text-[#0891B2]" /> Permissions actives :
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {ASSIGNABLE_MODULES.map((m) => {

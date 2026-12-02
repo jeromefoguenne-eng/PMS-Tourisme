@@ -116,44 +116,88 @@ export const ReservationsModule: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs min-w-[760px]">
-              <thead className="border-b border-slate-200 text-slate-500 uppercase">
+            <table className="w-full text-left text-xs min-w-[820px] border-collapse">
+              <thead className="border-b border-slate-200 text-slate-500 uppercase bg-slate-50">
                 <tr>
-                  <th className="py-2 pr-3 w-56">Activité / Prestation</th>
+                  <th className="py-2.5 px-3 w-52">Activité & Taux</th>
                   {timelineDays.map((d) => (
-                    <th key={d.iso} className="py-2 px-2 text-center font-mono text-[11px]">
+                    <th key={d.iso} className="py-2.5 px-2 text-center font-mono text-[11px] border-l border-slate-200">
                       {d.label}
                     </th>
                   ))}
-                  <th className="py-2 pl-3 w-64">Taux de remplissage (Modifiable)</th>
+                  <th className="py-2.5 pl-3 w-56 border-l border-slate-200">Ajuster remplissage</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {state.products
                   .filter((p) => p.active)
                   .map((prod) => {
                     const pct = Math.min(100, Math.round((prod.bookedCount / Math.max(1, prod.capacity)) * 100));
-                    const isFull = prod.bookedCount >= prod.capacity;
+                    const fillColor =
+                      pct >= 95
+                        ? 'bg-rose-600 text-white'
+                        : pct >= 70
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-emerald-600 text-white';
+                    const fillBorder =
+                      pct >= 95
+                        ? 'border-rose-200 bg-rose-50/40'
+                        : pct >= 70
+                          ? 'border-amber-200 bg-amber-50/40'
+                          : 'border-emerald-200 bg-emerald-50/30';
+
                     return (
-                      <tr key={prod.id}>
-                        <td className="py-3 pr-3">
-                          <div className="font-bold text-slate-900 truncate max-w-[210px]">{prod.name}</div>
-                          <div className="font-mono text-[10px] text-[#0891B2]">{prod.code}</div>
-                        </td>
-                        <td colSpan={6} className="py-3 px-2">
-                          <div className="h-7 w-full rounded-lg bg-slate-100 overflow-hidden relative flex items-center">
-                            <div
-                              className={`h-full rounded-lg flex items-center px-3 text-[11px] font-bold text-white transition-all ${
-                                isFull ? 'bg-[#F97316]' : 'bg-[#0891B2]'
-                              }`}
-                              style={{ width: `${Math.max(8, pct)}%` }}
-                            >
-                              {pct}% ({prod.bookedCount}/{prod.capacity} pax)
-                            </div>
+                      <tr key={prod.id} className="hover:bg-slate-50/50">
+                        <td className="py-2.5 px-3 align-top">
+                          <div className="font-bold text-slate-900 truncate max-w-[190px]">{prod.name}</div>
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <span className="font-mono text-[10px] text-[#0891B2]">{prod.code}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${fillColor}`}>
+                              {pct}% {pct >= 95 ? 'Complet' : pct >= 70 ? 'Bientôt plein' : 'Dispo'}
+                            </span>
                           </div>
                         </td>
-                        <td className="py-3 pl-3">
-                          <div className="flex items-center gap-2">
+
+                        {timelineDays.map((d) => {
+                          const dayBookings = state.reservations.filter(
+                            (r) => r.productId === prod.id && r.date === d.iso && r.status !== 'cancelled'
+                          );
+                          return (
+                            <td
+                              key={d.iso}
+                              onClick={() => {
+                                setProductId(prod.id);
+                                setDate(d.iso);
+                              }}
+                              title={`Cliquer pour placer une réservation le ${d.label}`}
+                              className={`py-2 px-1.5 align-top border-l border-slate-200 cursor-pointer transition hover:ring-2 hover:ring-inset hover:ring-[#0891B2] ${fillBorder}`}
+                            >
+                              {dayBookings.length === 0 ? (
+                                <div className="h-10 flex items-center justify-center text-[10px] text-slate-400 hover:text-[#0891B2] font-medium">
+                                  + Coller
+                                </div>
+                              ) : (
+                                <div className="space-y-1">
+                                  {dayBookings.map((b) => (
+                                    <div
+                                      key={b.id}
+                                      className={`rounded px-1.5 py-1 text-[10px] font-semibold truncate ${
+                                        b.status === 'waitlist'
+                                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                                          : 'bg-[#0891B2] text-white'
+                                      }`}
+                                    >
+                                      {b.clientName.split(' ')[0]} ({b.adults + b.children})
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          );
+                        })}
+
+                        <td className="py-2.5 pl-3 border-l border-slate-200">
+                          <div className="flex items-center gap-1.5">
                             <input
                               type="range"
                               min={0}
@@ -164,7 +208,7 @@ export const ReservationsModule: React.FC = () => {
                                 const nextBooked = Math.round((targetPct / 100) * prod.capacity);
                                 updateProductFill(prod.id, nextBooked);
                               }}
-                              className="w-24 accent-[#0891B2] cursor-pointer"
+                              className="w-20 accent-[#0891B2] cursor-pointer"
                             />
                             <input
                               type="number"
@@ -173,7 +217,7 @@ export const ReservationsModule: React.FC = () => {
                               value={prod.bookedCount}
                               onChange={(e) => updateProductFill(prod.id, Number(e.target.value))}
                               title="Places occupées"
-                              className="w-12 rounded border border-slate-200 px-1.5 py-1 text-center font-bold"
+                              className="w-11 rounded border border-slate-200 px-1 py-1 text-center font-bold"
                             />
                             <span className="text-slate-400">/</span>
                             <input
@@ -182,7 +226,7 @@ export const ReservationsModule: React.FC = () => {
                               value={prod.capacity}
                               onChange={(e) => updateProductFill(prod.id, prod.bookedCount, Number(e.target.value))}
                               title="Capacité max"
-                              className="w-12 rounded border border-slate-200 px-1.5 py-1 text-center font-semibold"
+                              className="w-11 rounded border border-slate-200 px-1 py-1 text-center font-semibold"
                             />
                           </div>
                         </td>

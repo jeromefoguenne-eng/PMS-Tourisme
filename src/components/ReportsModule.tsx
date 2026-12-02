@@ -101,6 +101,10 @@ export const ReportsModule: React.FC = () => {
           <p className="text-sm text-slate-500">
             Chiffre d’affaires, commissions, rétrocessions fournisseurs, journal des erreurs et exports CSV/Excel/PDF.
           </p>
+          <p className="mt-1 text-xs text-[#0891B2] bg-cyan-50/60 border border-cyan-100 rounded-lg px-3 py-1.5 inline-block">
+            💡 <strong>À quoi sert ce module ?</strong> C’est votre tableau de bord financier & pédagogique : il calcule
+            automatiquement vos recettes, vos commissions d’agence, ce que vous devez reverser aux prestataires et permet d’exporter vos bilans.
+          </p>
         </div>
 
         <div className="flex flex-wrap gap-2 no-print">

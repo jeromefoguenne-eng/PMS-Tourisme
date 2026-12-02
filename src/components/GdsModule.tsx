@@ -39,7 +39,11 @@ export const GdsModule: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">6. Terminal GDS Pédagogique (Style Amadeus)</h1>
           <p className="text-sm text-slate-500">
-            Disponibilités vols/hôtels/voitures, création de PNR, tarification (FXP), clôture (ET) et émission (TTP).
+            Disponibilités aériennes/voitures, création de dossier passager (PNR), tarification (FXP), clôture (ET) et émission (TTP).
+          </p>
+          <p className="mt-1 text-xs text-[#0891B2] bg-cyan-50/60 border border-cyan-100 rounded-lg px-3 py-1.5 inline-block">
+            💡 <strong>À quoi sert ce module ?</strong> Dans le tourisme, un <strong>GDS</strong> (comme Amadeus) est le
+            système utilisé par les agences de voyages pour consulter les vols en temps réel et émettre des billets d’avion officiels.
           </p>
         </div>
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Building2, FileCheck2, Lock, LogOut, ShieldCheck, UserPlus, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Building2, FileCheck2, KeyRound, Lock, LogOut, ShieldCheck, UserPlus, X } from 'lucide-react';
 import { usePms } from '../store/PmsContext';
 import type { OrganizationType } from '../types/pms';
 
@@ -11,11 +11,29 @@ export const AuthModal: React.FC = () => {
     isAuthenticated,
     loginMember,
     registerMember,
+    acceptStaffInvite,
     logoutMember,
   } = usePms();
 
-  const [tab, setTab] = useState<'login' | 'register'>('register');
+  const [tab, setTab] = useState<'login' | 'register' | 'invite'>('register');
   const [error, setError] = useState('');
+
+  // Invite activation state
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteToken, setInviteToken] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inv = params.get('invite');
+    const em = params.get('email');
+    if (inv && em) {
+      setInviteToken(inv);
+      setInviteEmail(em);
+      setTab('invite');
+      setAuthModalOpen(true);
+    }
+  }, [setAuthModalOpen]);
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
@@ -127,6 +145,19 @@ export const AuthModal: React.FC = () => {
           >
             <Lock className="h-4 w-4" /> Se connecter
           </button>
+          <button
+            onClick={() => {
+              setTab('invite');
+              setError('');
+            }}
+            className={`pb-2.5 border-b-2 transition flex items-center gap-1.5 ${
+              tab === 'invite'
+                ? 'border-[#0891B2] text-[#0891B2]'
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <KeyRound className="h-4 w-4" /> Invitation employé
+          </button>
         </div>
 
         <div className="p-6">
@@ -136,7 +167,67 @@ export const AuthModal: React.FC = () => {
             </div>
           )}
 
-          {tab === 'login' ? (
+          {tab === 'invite' ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await acceptStaffInvite(inviteEmail, inviteToken, invitePassword);
+                if (!res.ok) setError(res.error ?? 'Invitation invalide.');
+                else {
+                  setError('');
+                  setInvitePassword('');
+                }
+              }}
+              className="space-y-4"
+            >
+              <p className="text-xs text-slate-600">
+                Vous avez reçu une invitation de votre responsable ? Saisissez votre e-mail, votre code d’invitation et
+                choisissez votre mot de passe personnel.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Votre e-mail</label>
+                  <input
+                    type="email"
+                    value={inviteEmail}
+                    onChange={(e) => setInviteEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Code d’invitation</label>
+                  <input
+                    value={inviteToken}
+                    onChange={(e) => setInviteToken(e.target.value)}
+                    placeholder="Ex: INV-AB12CD"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-mono uppercase"
+                    required
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  Définir votre mot de passe (8+ car., Maj, Chiffre, Spécial)
+                </label>
+                <input
+                  type="password"
+                  value={invitePassword}
+                  onChange={(e) => setInvitePassword(e.target.value)}
+                  minLength={8}
+                  placeholder="Ex: MonPass2026@"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#0891B2] py-2.5 text-sm font-semibold text-white hover:bg-[#0e7490]"
+              >
+                Activer mon compte & Accéder au projet
+              </button>
+            </form>
+          ) : tab === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">Email professionnel</label>

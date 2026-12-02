@@ -3,45 +3,43 @@ import type { CurrencyDisplay, Product, SeasonType, Circuit } from '../types/pms
 export const EUR_TO_XOF_RATE = 655.957;
 
 export interface CurrencyMeta {
-  code: Exclude<CurrencyDisplay, 'BOTH'>;
+  code: CurrencyDisplay;
   symbol: string;
   label: string;
-  rateFromEur: number;
   decimals: number;
 }
 
 export const SUPPORTED_CURRENCIES: CurrencyMeta[] = [
-  { code: 'EUR', symbol: '€', label: 'EUR (€) — Euro', rateFromEur: 1, decimals: 2 },
-  { code: 'XOF', symbol: 'FCFA', label: 'XOF (FCFA) — Franc CFA UEMOA', rateFromEur: 655.957, decimals: 0 },
-  { code: 'XAF', symbol: 'FCFA', label: 'XAF (FCFA) — Franc CFA CEMAC', rateFromEur: 655.957, decimals: 0 },
-  { code: 'USD', symbol: '$', label: 'USD ($) — Dollar US', rateFromEur: 1.08, decimals: 2 },
-  { code: 'GBP', symbol: '£', label: 'GBP (£) — Livre Sterling', rateFromEur: 0.85, decimals: 2 },
-  { code: 'CAD', symbol: 'CA$', label: 'CAD (CA$) — Dollar Canadien', rateFromEur: 1.49, decimals: 2 },
-  { code: 'CHF', symbol: 'CHF', label: 'CHF — Franc Suisse', rateFromEur: 0.94, decimals: 2 },
-  { code: 'MAD', symbol: 'MAD', label: 'MAD — Dirham Marocain', rateFromEur: 10.85, decimals: 2 },
-  { code: 'TND', symbol: 'DT', label: 'TND (DT) — Dinar Tunisien', rateFromEur: 3.38, decimals: 2 },
-  { code: 'JPY', symbol: '¥', label: 'JPY (¥) — Yen Japonais', rateFromEur: 163.5, decimals: 0 },
+  { code: 'EUR', symbol: '€', label: 'EUR (€) — Euro', decimals: 2 },
+  { code: 'XOF', symbol: 'FCFA', label: 'XOF (FCFA) — Franc CFA UEMOA', decimals: 0 },
+  { code: 'XAF', symbol: 'FCFA', label: 'XAF (FCFA) — Franc CFA CEMAC', decimals: 0 },
+  { code: 'USD', symbol: '$', label: 'USD ($) — Dollar US', decimals: 2 },
+  { code: 'GBP', symbol: '£', label: 'GBP (£) — Livre Sterling', decimals: 2 },
+  { code: 'CAD', symbol: 'CA$', label: 'CAD (CA$) — Dollar Canadien', decimals: 2 },
+  { code: 'CHF', symbol: 'CHF', label: 'CHF — Franc Suisse', decimals: 2 },
+  { code: 'MAD', symbol: 'MAD', label: 'MAD — Dirham Marocain', decimals: 2 },
+  { code: 'TND', symbol: 'DT', label: 'TND (DT) — Dinar Tunisien', decimals: 2 },
+  { code: 'JPY', symbol: '¥', label: 'JPY (¥) — Yen Japonais', decimals: 0 },
 ];
 
 export function eurToXof(eur: number): number {
   return Math.round(eur * EUR_TO_XOF_RATE);
 }
 
-export function formatMoney(eur: number, display: CurrencyDisplay = 'BOTH'): string {
-  if (display === 'BOTH') {
-    const xof = eurToXof(eur);
-    const eurStr = `${eur.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-    const xofStr = `${xof.toLocaleString('fr-FR')} FCFA`;
-    return `${xofStr} / ${eurStr}`;
-  }
-
+/**
+ * Formats an amount directly in the user's selected currency (no forced FX conversion).
+ */
+export function formatMoney(amount: number, display: CurrencyDisplay = 'EUR'): string {
   const meta = SUPPORTED_CURRENCIES.find((c) => c.code === display) ?? SUPPORTED_CURRENCIES[0];
-  const converted = eur * meta.rateFromEur;
-  const formatted = converted.toLocaleString('fr-FR', {
+  const formatted = amount.toLocaleString('fr-FR', {
     minimumFractionDigits: meta.decimals,
     maximumFractionDigits: meta.decimals,
   });
   return `${formatted} ${meta.symbol}`;
+}
+
+export function getCurrencySymbol(display: CurrencyDisplay = 'EUR'): string {
+  return (SUPPORTED_CURRENCIES.find((c) => c.code === display) ?? SUPPORTED_CURRENCIES[0]).symbol;
 }
 
 export function calculateProductUnitPriceEur(

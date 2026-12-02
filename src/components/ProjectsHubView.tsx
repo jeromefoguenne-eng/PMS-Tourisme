@@ -50,6 +50,7 @@ export const ProjectsHubView: React.FC = () => {
   const [projType, setProjType] = useState<OrganizationType>('agency');
   const [projCity, setProjCity] = useState('');
   const [projCountry, setProjCountry] = useState(currentMember.country);
+  const [projCurrency, setProjCurrency] = useState(state.currencyDisplay);
 
   // New staff form
   const [staffName, setStaffName] = useState('');
@@ -69,7 +70,7 @@ export const ProjectsHubView: React.FC = () => {
   const handleCreateProject = (e: React.FormEvent) => {
     e.preventDefault();
     if (!projName.trim()) return;
-    createProject(projName.trim(), projType, projCity.trim() || 'Ville principale', projCountry.trim() || 'International');
+    createProject(projName.trim(), projType, projCity.trim() || 'Ville principale', projCountry.trim() || 'International', projCurrency);
     setProjName('');
     setProjCity('');
   };
@@ -342,6 +343,25 @@ export const ProjectsHubView: React.FC = () => {
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
               />
             </div>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Devise du projet</label>
+            <select
+              value={projCurrency}
+              onChange={(e) => setProjCurrency(e.target.value as typeof projCurrency)}
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm"
+            >
+              <option value="EUR">EUR (€) — Euro</option>
+              <option value="XOF">XOF (FCFA) — Franc CFA UEMOA</option>
+              <option value="XAF">XAF (FCFA) — Franc CFA CEMAC</option>
+              <option value="USD">USD ($) — Dollar US</option>
+              <option value="GBP">GBP (£) — Livre Sterling</option>
+              <option value="CAD">CAD (CA$) — Dollar Canadien</option>
+              <option value="CHF">CHF — Franc Suisse</option>
+              <option value="MAD">MAD — Dirham Marocain</option>
+              <option value="TND">TND (DT) — Dinar Tunisien</option>
+              <option value="JPY">JPY (¥) — Yen Japonais</option>
+            </select>
           </div>
           <button
             type="submit"

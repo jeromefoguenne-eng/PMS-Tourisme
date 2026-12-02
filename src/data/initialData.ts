@@ -1123,7 +1123,7 @@ export function createInitialPmsState(
     role: 'student',
     mode: 'learning',
     language: 'fr',
-    currencyDisplay: 'BOTH',
+    currencyDisplay: 'EUR',
     activeModule: isBlank ? 'catalog' : 'projects_hub',
     activeScenarioId: 'sc-01',
     studentName: 'Gestionnaire',

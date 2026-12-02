@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Award, FileSpreadsheet, Gift, Mail, Plus, Search, Send, Trash2, UserCheck, Users } from 'lucide-react';
+import { Award, Copy, FileSpreadsheet, Gift, Mail, Plus, Search, Send, Trash2, UserCheck, Users } from 'lucide-react';
 import { sanitizeCsvCell } from '../lib/security';
 import { usePms } from '../store/PmsContext';
 import type { CrmClient } from '../types/pms';
@@ -60,6 +60,14 @@ export const CrmModule: React.FC = () => {
     setPhone('');
   };
 
+  const handleCopyEmailsList = () => {
+    const list = targetRecipients.map((c) => c.email).join('; ');
+    if (!list) return;
+    void navigator.clipboard.writeText(list);
+    setCampaignToast(`${targetRecipients.length} adresse(s) e-mail copiée(s) ! Collez-les dans Outlook ou votre boîte mail.`);
+    setTimeout(() => setCampaignToast(''), 4000);
+  };
+
   const handleSendCampaign = (e: React.FormEvent) => {
     e.preventDefault();
     sendPromoCampaign({
@@ -69,8 +77,12 @@ export const CrmModule: React.FC = () => {
       targetSegment: targetSeg,
       recipientCount: targetRecipients.length,
     });
-    setCampaignToast(`Campagne enregistrée pour ${targetRecipients.length} client(s) !`);
-    setTimeout(() => setCampaignToast(''), 3500);
+    const list = targetRecipients.map((c) => c.email).join('; ');
+    if (list) void navigator.clipboard.writeText(list);
+    setCampaignToast(
+      `Campagne enregistrée et ${targetRecipients.length} e-mail(s) copiés dans le presse-papier (prêts pour Outlook) !`
+    );
+    setTimeout(() => setCampaignToast(''), 4500);
   };
 
   const exportClientsCsv = () => {
@@ -353,18 +365,16 @@ export const CrmModule: React.FC = () => {
                 type="submit"
                 className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-[#F97316] py-2.5 text-xs font-bold text-white hover:bg-[#ea580c]"
               >
-                <Send className="h-3.5 w-3.5" /> Enregistrer campagne ({targetRecipients.length})
+                <Send className="h-3.5 w-3.5" /> Lancer & Copier ({targetRecipients.length})
               </button>
-              {mailtoBcc && (
-                <a
-                  href={`mailto:?bcc=${encodeURIComponent(mailtoBcc)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-                    `${message}${promoCode ? `\n\nCode promo : ${promoCode}` : ''}`
-                  )}`}
-                  className="rounded-xl border border-[#0891B2] px-3 py-2.5 text-xs font-semibold text-[#0891B2] hover:bg-cyan-50"
-                >
-                  Ouvrir dans Mail
-                </a>
-              )}
+              <button
+                type="button"
+                onClick={handleCopyEmailsList}
+                disabled={targetRecipients.length === 0}
+                className="flex items-center gap-1.5 rounded-xl border border-[#0891B2] px-3.5 py-2.5 text-xs font-semibold text-[#0891B2] hover:bg-cyan-50 disabled:opacity-40"
+              >
+                <Copy className="h-3.5 w-3.5" /> Copier la liste de mails
+              </button>
             </div>
           </form>
 

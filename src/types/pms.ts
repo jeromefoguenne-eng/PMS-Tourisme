@@ -2,7 +2,6 @@ export type UserRole = 'student' | 'teacher' | 'admin';
 export type PedagogicalMode = 'learning' | 'exercise' | 'exam';
 export type Language = 'fr' | 'en';
 export type CurrencyDisplay =
-  | 'BOTH'
   | 'EUR'
   | 'XOF'
   | 'XAF'
@@ -69,6 +68,8 @@ export interface StaffMember {
   allowedModules: ModuleId[];
   active: boolean;
   addedAt: string;
+  inviteToken?: string;
+  passwordSet?: boolean;
 }
 
 export interface CrmClient {
@@ -216,6 +217,7 @@ export interface CircuitStep {
   type: 'accommodation' | 'transport' | 'activity' | 'guide' | 'meal';
   costPerPersonEur: number;
   fixedCostEur: number;
+  clientPriceEur?: number;
   lockedSeats: number;
 }
 
@@ -227,6 +229,7 @@ export interface Circuit {
   durationDays: number;
   participants: number;
   targetMarginPct: number;
+  showItemizedPricesToClient?: boolean;
   steps: CircuitStep[];
   depositPaidEur: number;
   status: 'draft' | 'quoted' | 'confirmed' | 'completed';

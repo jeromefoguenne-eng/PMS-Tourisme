@@ -50,6 +50,7 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
     state,
     currentMember,
     activeStaff,
+    impersonateStaff,
     setAuthModalOpen,
     setRole,
     setMode,
@@ -263,14 +264,13 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Currency selector (10 currencies + Dual FCFA/EUR) */}
+            {/* Currency selector (10 currencies) */}
             <select
               value={state.currencyDisplay}
               onChange={(e) => setCurrencyDisplay(e.target.value as CurrencyDisplay)}
               aria-label="Devise d'affichage"
               className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#0891B2] focus:border-[#0891B2] focus:outline-none cursor-pointer"
             >
-              <option value="BOTH">FCFA / EUR</option>
               {SUPPORTED_CURRENCIES.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.label}
@@ -288,6 +288,16 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
               <span className="text-slate-300">|</span>
               <span className={state.language === 'en' ? 'text-[#0891B2] underline' : 'text-slate-400'}>EN</span>
             </button>
+
+            {/* Easy Return Button from Staff Test View */}
+            {activeStaff && !currentMember.employerId && (
+              <button
+                onClick={() => impersonateStaff(null)}
+                className="flex items-center gap-1.5 rounded-xl bg-[#F97316] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#ea580c] shadow-xs"
+              >
+                ← Revenir en vue Patron ({activeStaff.name})
+              </button>
+            )}
 
             {/* Reset button */}
             <button
