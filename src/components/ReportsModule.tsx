@@ -238,7 +238,6 @@ export const ReportsModule: React.FC = () => {
                   <option value="reservations">Réservations</option>
                   <option value="circuits">Circuits</option>
                   <option value="ticketing">Billetterie</option>
-                  <option value="gds">GDS</option>
                   <option value="tourism_info">Office de Tourisme</option>
                 </select>
               </div>

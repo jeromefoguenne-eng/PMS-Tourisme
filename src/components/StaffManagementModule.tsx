@@ -11,7 +11,6 @@ const ASSIGNABLE_MODULES: { id: ModuleId; label: string; desc: string }[] = [
   { id: 'circuits', label: 'Circuits & Forfaits', desc: 'Devis circuits & marges' },
   { id: 'tourism_info', label: 'Office de Tourisme', desc: 'Fiches destination & brochures' },
   { id: 'ticketing', label: 'Billetterie QR & Caisse', desc: 'Vente billets & clôture caisse' },
-  { id: 'gds', label: 'Terminal GDS', desc: 'Commandes vols & PNR' },
   { id: 'reports', label: 'Pilotage & Rapports', desc: 'CA, commissions & exports' },
 ];
 

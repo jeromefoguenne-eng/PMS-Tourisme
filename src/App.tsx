@@ -6,7 +6,6 @@ import { CircuitsModule } from './components/CircuitsModule';
 import { CrmModule } from './components/CrmModule';
 import { CurriculumModule } from './components/CurriculumModule';
 import { DashboardView } from './components/DashboardView';
-import { GdsModule } from './components/GdsModule';
 import { LandingPage } from './components/LandingPage';
 import { Layout } from './components/Layout';
 import { ProjectsHubView } from './components/ProjectsHubView';
@@ -37,8 +36,6 @@ const ModuleRouter: React.FC = () => {
       return <TourismInfoModule />;
     case 'ticketing':
       return <TicketingModule />;
-    case 'gds':
-      return <GdsModule />;
     case 'reports':
       return <ReportsModule />;
     case 'staff_team':

@@ -23,7 +23,6 @@ const ASSIGNABLE_MODULES: { id: ModuleId; label: string }[] = [
   { id: 'circuits', label: 'Circuits & Forfaits' },
   { id: 'tourism_info', label: 'Office de Tourisme' },
   { id: 'ticketing', label: 'Billetterie & Caisse' },
-  { id: 'gds', label: 'Terminal GDS' },
   { id: 'reports', label: 'Pilotage & Rapports' },
 ];
 

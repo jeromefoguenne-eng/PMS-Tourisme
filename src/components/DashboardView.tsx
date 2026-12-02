@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   AlertTriangle,
   Award,
   CheckCircle2,
   Lightbulb,
   Play,
-  Send,
   ShieldAlert,
   Sparkles,
-  Terminal,
+  Users,
 } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import { usePms } from '../store/PmsContext';
@@ -18,12 +17,10 @@ export const DashboardView: React.FC = () => {
   const {
     state,
     setActiveModule,
-    runGdsCommand,
     completeScenario,
     injectIncident,
   } = usePms();
 
-  const [quickCmd, setQuickCmd] = useState('');
   const t = translations[state.language];
 
   const activeScenario = state.scenarios.find((s) => s.id === state.activeScenarioId) ?? state.scenarios[0];
@@ -48,13 +45,6 @@ export const DashboardView: React.FC = () => {
   const unlockedLevels = Math.min(6, Math.max(1, Math.ceil(state.completedScenarioIds.length / 2) + 1));
 
   const openClaims = state.reservations.filter((r) => r.claimStatus === 'open');
-
-  const handleQuickGds = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!quickCmd.trim()) return;
-    runGdsCommand(quickCmd);
-    setQuickCmd('');
-  };
 
   return (
     <div className="space-y-6">
@@ -251,57 +241,45 @@ export const DashboardView: React.FC = () => {
           </div>
         </div>
 
-        {/* Right 5 cols: Mini-Terminal GDS + Conseil Pédagogique */}
+        {/* Right 5 cols: Quick Actions + Conseil Pédagogique */}
         <div className="xl:col-span-5 space-y-5">
-          {/* Dark Mini-Terminal GDS */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0F172A] p-4 text-slate-100 shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-200">
-                <Terminal className="h-4 w-4 text-emerald-400" />
-                <span>{t.dashboard.gdsPreviewTitle}</span>
+          {/* Quick Actions & CRM Summary */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <Users className="h-4 w-4 text-[#0891B2]" />
+                <span>Accès Rapides & CRM</span>
               </div>
+              <span className="text-xs font-semibold text-[#0891B2]">
+                {(state.clients ?? []).length} client(s) CRM
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
               <button
-                onClick={() => setActiveModule('gds')}
-                className="text-[11px] font-semibold text-emerald-400 hover:underline"
+                onClick={() => setActiveModule('reservations')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-700 hover:border-[#0891B2] hover:text-[#0891B2] text-left"
               >
-                Plein écran →
+                + Nouvelle réservation
+              </button>
+              <button
+                onClick={() => setActiveModule('ticketing')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-700 hover:border-[#0891B2] hover:text-[#0891B2] text-left"
+              >
+                + Émettre un billet QR
+              </button>
+              <button
+                onClick={() => setActiveModule('crm')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-700 hover:border-[#0891B2] hover:text-[#0891B2] text-left"
+              >
+                Campagne CRM Clients
+              </button>
+              <button
+                onClick={() => setActiveModule('tourism_info')}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 font-semibold text-slate-700 hover:border-[#0891B2] hover:text-[#0891B2] text-left"
+              >
+                Éditer une Brochure Pro
               </button>
             </div>
-
-            <div className="h-36 overflow-y-auto font-mono text-xs space-y-1 pr-1">
-              {state.terminalHistory.slice(-8).map((line) => (
-                <div
-                  key={line.id}
-                  className={
-                    line.type === 'error'
-                      ? 'text-rose-400'
-                      : line.type === 'success'
-                        ? 'text-emerald-400 font-semibold'
-                        : line.type === 'input'
-                          ? 'text-amber-300'
-                          : 'text-emerald-300/90'
-                  }
-                >
-                  {line.type === 'input' ? `> ${line.text}` : line.text}
-                </div>
-              ))}
-            </div>
-
-            <form onSubmit={handleQuickGds} className="mt-3 flex gap-2">
-              <input
-                type="text"
-                value={quickCmd}
-                onChange={(e) => setQuickCmd(e.target.value)}
-                placeholder="Ex: AN25NOVCOOPAR ou HELP"
-                className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-xs text-emerald-300 placeholder:text-slate-500 focus:border-emerald-500 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            </form>
           </div>
 
           {/* Conseil Pédagogique Card (Disabled in Exam mode) */}

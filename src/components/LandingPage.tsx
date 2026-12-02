@@ -110,8 +110,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
             <span className="text-[#F97316]">simplicité</span>
           </h1>
           <p className="mx-auto max-w-2xl text-sm sm:text-base text-slate-600 leading-relaxed">
-            Réservations, visites, circuits, billetterie QR, facturation modulaire, gestion d’équipe et simulateur
-            GDS — accessible gratuitement en ligne pour les acteurs du tourisme et les écoles.
+            Réservations, visites, circuits, billetterie QR, CRM clients, facturation modulaire et gestion d’équipe —
+            accessible gratuitement en ligne pour les acteurs du tourisme et les écoles.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -188,14 +188,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp }) => {
           </div>
           <div className="lg:col-span-5 order-1 lg:order-2 space-y-4">
             <div className="inline-flex items-center gap-2 rounded-lg bg-orange-50 px-3 py-1 text-xs font-bold text-[#EA580C]">
-              Multi-Projets, Équipe & Terminal GDS
+              Multi-Projets, Équipe & CRM Clients
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
               Un seul compte pour gérer tous vos établissements et vos équipes
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               Créez autant de projets que nécessaire (offices de tourisme, parcs, musées, agences), déléguez des accès
-              précis à votre personnel et formez vos équipes sur un véritable terminal GDS.
+              précis à votre personnel et fidélisez vos visiteurs grâce au CRM intégré.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
