@@ -48,7 +48,9 @@ ALTER TABLE opentourismpms_store ADD COLUMN IF NOT EXISTS projects_map JSONB NOT
 ALTER TABLE opentourismpms_store ADD COLUMN IF NOT EXISTS workspaces JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE opentourismpms_store ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Public read/write for OpenTourismPMS" ON opentourismpms_store;
-CREATE POLICY "Public read/write for OpenTourismPMS" ON opentourismpms_store FOR ALL USING (true) WITH CHECK (true);`;
+CREATE POLICY "Public read/write for OpenTourismPMS" ON opentourismpms_store FOR ALL USING (true) WITH CHECK (true);
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.opentourismpms_store TO anon, authenticated;`;
 
 export interface CloudPayload {
   members: MemberAccount[];
