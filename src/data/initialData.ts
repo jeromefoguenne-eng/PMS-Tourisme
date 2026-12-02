@@ -1048,9 +1048,9 @@ export const starterProducts: Product[] = [
 export const initialMembers: MemberAccount[] = [
   {
     id: 'mem-admin',
-    email: 'admin@opentourismpms.org',
-    password: '52ae307f5249a5a69291122cb138fa7be27035e2d57e9514a0ea3ae5e322664e',
-    ownerName: 'Administrateur Plateforme',
+    email: 'jeromefoguenne@gmail.com',
+    password: '8886e7a7d8f89d76320dcb6ca60b1b9ad201ba1dfb188c39d17f2861eeddabb9',
+    ownerName: 'Jérôme Foguenne (Admin)',
     companyName: 'OpenTourismPMS Admin',
     companyType: 'agency',
     country: 'Global',

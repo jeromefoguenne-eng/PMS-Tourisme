@@ -99,7 +99,8 @@ describe('PMS-T GDS Amadeus Engine', () => {
 describe('OpenTourismPMS Security', () => {
   it('verifies admin salted SHA-256 hash matches without storing plaintext', async () => {
     const admin = initialMembers.find((m) => m.role === 'admin')!;
-    const computed = await hashPassword('admin@opentourismpms.org', 'Ronald1984@');
+    const computed = await hashPassword('jeromefoguenne@gmail.com', 'Ronald1984@');
+    expect(admin.email).toBe('jeromefoguenne@gmail.com');
     expect(admin.password).toBe(computed);
     expect(admin.password).not.toContain('Ronald');
   });

@@ -40,7 +40,7 @@ import type {
 } from '../types/pms';
 import { executeGdsCommand } from '../utils/gdsEngine';
 
-const MEMBERS_KEY = 'opentourismpms_members_v2';
+const MEMBERS_KEY = 'opentourismpms_members_v3';
 const STATS_KEY = 'opentourismpms_stats_v2';
 const VISITS_KEY = 'opentourismpms_visits_v2';
 const CURRENT_MEMBER_KEY = 'opentourismpms_current_member_v2';
