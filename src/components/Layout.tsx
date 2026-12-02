@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   BarChart3,
-  BookOpen,
   Briefcase,
   CalendarCheck,
   Clock,
@@ -22,7 +21,7 @@ import {
 } from 'lucide-react';
 import { translations } from '../i18n/translations';
 import { usePms } from '../store/PmsContext';
-import type { CurrencyDisplay, ModuleId, PedagogicalMode, SeasonType, UserRole } from '../types/pms';
+import type { CurrencyDisplay, ModuleId, SeasonType } from '../types/pms';
 import { SUPPORTED_CURRENCIES } from '../utils/currency';
 
 const NAV_ITEMS: { id: ModuleId; icon: React.FC<{ className?: string }> }[] = [
@@ -50,8 +49,6 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
     activeStaff,
     impersonateStaff,
     setAuthModalOpen,
-    setRole,
-    setMode,
     setLanguage,
     setCurrencyDisplay,
     setActiveModule,
@@ -84,48 +81,6 @@ export const Layout: React.FC<{ children: React.ReactNode; onGoHome?: () => void
       >
         <img src={logoUrl} alt="OpenTourismPMS" className="h-14 w-auto object-contain" />
       </button>
-
-      {/* Role Switcher (No Admin escalation) */}
-      <div className="px-4 pt-3">
-        <div className="grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-xs font-semibold">
-          {(['student', 'teacher'] as UserRole[]).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRole(r)}
-              className={`rounded-md py-1.5 transition ${
-                state.role === r ? 'bg-white text-[#0891B2] shadow-xs' : 'text-slate-500 hover:text-slate-800'
-              }`}
-            >
-              {t.roles[r]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Mode Selector */}
-      <div className="px-4 pt-3 pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 mb-2">
-          <BookOpen className="h-3.5 w-3.5 text-[#0891B2]" />
-          <span>{t.modes[state.mode]}</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(['learning', 'exercise', 'exam'] as PedagogicalMode[]).map((m) => (
-            <button
-              key={m}
-              onClick={() => setMode(m)}
-              className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
-                state.mode === m
-                  ? m === 'exam'
-                    ? 'bg-[#F97316] text-white font-semibold'
-                    : 'bg-[#0891B2] text-white font-semibold'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-            >
-              {t.modes[m].replace('Mode ', '')}
-            </button>
-          ))}
-        </div>
-      </div>
 
       {/* Navigation (RBAC filtered for Admin and Staff) */}
       <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">

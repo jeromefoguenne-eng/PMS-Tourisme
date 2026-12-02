@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Lightbulb,
   Play,
-  ShieldAlert,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -18,7 +17,6 @@ export const DashboardView: React.FC = () => {
     state,
     setActiveModule,
     completeScenario,
-    injectIncident,
   } = usePms();
 
   const t = translations[state.language];
@@ -48,7 +46,7 @@ export const DashboardView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Title + Teacher/Incident Banner */}
+      {/* Title */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{t.dashboard.title}</h1>
@@ -56,33 +54,6 @@ export const DashboardView: React.FC = () => {
             {state.organization.name} · {state.organization.city}, {state.organization.country}
           </p>
         </div>
-
-        {(state.role === 'teacher' || state.role === 'admin') && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-            <span className="text-xs font-bold text-amber-900 flex items-center gap-1">
-              <ShieldAlert className="h-4 w-4 text-amber-600" />
-              Injection d’incidents (Prof) :
-            </span>
-            <button
-              onClick={() => injectIncident('overbooking')}
-              className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
-            >
-              + Surbooking VIP
-            </button>
-            <button
-              onClick={() => injectIncident('claim')}
-              className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
-            >
-              + Réclamation tarif
-            </button>
-            <button
-              onClick={() => injectIncident('pos_discrepancy')}
-              className="rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
-            >
-              + Écart caisse
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Alert for open claims */}

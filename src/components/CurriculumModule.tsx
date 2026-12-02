@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { BookOpen, CheckCircle2, GraduationCap, Play, Trophy } from 'lucide-react';
+import { BookOpen, CheckCircle2, GraduationCap, Play, ShieldAlert, Trophy } from 'lucide-react';
 import { courseLevels } from '../data/initialData';
 import { usePms } from '../store/PmsContext';
+import type { PedagogicalMode } from '../types/pms';
 
 export const CurriculumModule: React.FC = () => {
-  const { state, setActiveScenario, setActiveModule, submitQuizScore } = usePms();
+  const { state, setRole, setMode, setActiveScenario, setActiveModule, submitQuizScore, injectIncident } = usePms();
   const [selectedLevel, setSelectedLevel] = useState<1 | 2 | 3 | 4 | 5 | 6>(1);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -40,6 +41,69 @@ export const CurriculumModule: React.FC = () => {
             {state.completedScenarioIds.length}/{state.scenarios.length} scénarios validés · {state.points} pts
           </span>
         </div>
+      </div>
+
+      {/* Pedagogical Role & Mode Bar (moved inside Curriculum) */}
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            {(['student', 'teacher'] as const).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRole(r)}
+                className={`rounded-lg px-3 py-1.5 transition ${
+                  state.role === r ? 'bg-white text-[#0891B2] shadow-xs' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {r === 'student' ? 'Espace Étudiant' : 'Espace Enseignant'}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {(['learning', 'exercise', 'exam'] as PedagogicalMode[]).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  state.mode === m
+                    ? m === 'exam'
+                      ? 'bg-[#F97316] text-white'
+                      : 'bg-[#0891B2] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {m === 'learning' ? 'Mode Apprentissage' : m === 'exercise' ? 'Mode Exercice' : 'Mode Examen'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {state.role === 'teacher' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-amber-900 flex items-center gap-1">
+              <ShieldAlert className="h-4 w-4 text-amber-600" /> Incidents (Prof) :
+            </span>
+            <button
+              onClick={() => injectIncident('overbooking')}
+              className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
+            >
+              + Surbooking VIP
+            </button>
+            <button
+              onClick={() => injectIncident('claim')}
+              className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
+            >
+              + Réclamation tarif
+            </button>
+            <button
+              onClick={() => injectIncident('pos_discrepancy')}
+              className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 border border-amber-200 hover:bg-amber-100"
+            >
+              + Écart caisse
+            </button>
+          </div>
+        )}
       </div>
 
       {/* 6 Level Tabs */}
