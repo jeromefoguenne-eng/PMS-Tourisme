@@ -272,6 +272,69 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [lastAvailFlights, setLastAvailFlights] = useState(state.gdsFlights);
 
+  // Auto-pull full state (members, projects, workspaces, CRM clients) from Supabase on mount
+  useEffect(() => {
+    const cfg = loadCloudConfig();
+    if (!cfg.enabled) return;
+    void pullStateFromSupabase(cfg).then((remote) => {
+      if (!remote) return;
+      if (remote.members.length > 0) {
+        setMembers(remote.members);
+        localStorage.setItem(MEMBERS_KEY, JSON.stringify(remote.members));
+      }
+      if (Object.keys(remote.member_stats).length > 0) {
+        setMemberStats(remote.member_stats);
+        localStorage.setItem(STATS_KEY, JSON.stringify(remote.member_stats));
+      }
+      if (remote.site_visits.length > 0) {
+        setSiteVisits(remote.site_visits);
+      }
+      Object.entries(remote.projects_map ?? {}).forEach(([ownerId, plist]) => {
+        localStorage.setItem(projectsListKey(ownerId), JSON.stringify(plist));
+      });
+      Object.entries(remote.workspaces ?? {}).forEach(([key, ws]) => {
+        const [ownerId, projId] = key.split('::');
+        if (ownerId && projId) {
+          localStorage.setItem(projectWsKey(ownerId, projId), JSON.stringify(ws));
+        }
+      });
+    });
+  }, []);
+
+  // Debounced auto-push of ALL projects, workspaces, clients & members to Supabase
+  useEffect(() => {
+    const cfg = loadCloudConfig();
+    if (!cfg.enabled) return;
+    const timer = setTimeout(() => {
+      const projects_map: Record<string, ProjectMeta[]> = {};
+      const workspaces: Record<string, PmsState> = {};
+      members.forEach((m) => {
+        if (m.employerId) return;
+        try {
+          const pRaw = localStorage.getItem(projectsListKey(m.id));
+          if (pRaw) {
+            const plist = JSON.parse(pRaw) as ProjectMeta[];
+            projects_map[m.id] = plist;
+            plist.forEach((p) => {
+              const wRaw = localStorage.getItem(projectWsKey(m.id, p.id));
+              if (wRaw) workspaces[`${m.id}::${p.id}`] = JSON.parse(wRaw) as PmsState;
+            });
+          }
+        } catch {
+          // ignore
+        }
+      });
+      void pushStateToSupabase(cfg, {
+        members,
+        member_stats: memberStats,
+        site_visits: siteVisits,
+        projects_map,
+        workspaces,
+      });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [state, members, memberStats, siteVisits, projects]);
+
   useEffect(() => {
     const w = window.innerWidth;
     const device: SiteVisitEvent['device'] = w < 640 ? 'mobile' : w < 1024 ? 'tablet' : 'desktop';
@@ -484,7 +547,13 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const cfg = loadCloudConfig();
     if (cfg.enabled) {
-      void pushStateToSupabase(cfg, updatedMembers, memberStats, siteVisits);
+      void pushStateToSupabase(cfg, {
+        members: updatedMembers,
+        member_stats: memberStats,
+        site_visits: siteVisits,
+        projects_map: {},
+        workspaces: {},
+      });
     }
     return { ok: true };
   };
@@ -785,9 +854,48 @@ export const PmsProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMemberStats(mergedStats);
       setSiteVisits(mergedVisits);
     }
-    const pushed = await pushStateToSupabase(cfg, mergedMembers, mergedStats, mergedVisits);
+    const projects_map: Record<string, ProjectMeta[]> = {};
+    const workspaces: Record<string, PmsState> = {};
+    mergedMembers.forEach((m) => {
+      if (m.employerId) return;
+      try {
+        const pRaw = localStorage.getItem(projectsListKey(m.id));
+        if (pRaw) {
+          const plist = JSON.parse(pRaw) as ProjectMeta[];
+          projects_map[m.id] = plist;
+          plist.forEach((p) => {
+            const wRaw = localStorage.getItem(projectWsKey(m.id, p.id));
+            if (wRaw) workspaces[`${m.id}::${p.id}`] = JSON.parse(wRaw) as PmsState;
+          });
+        }
+      } catch {
+        // ignore
+      }
+    });
+    if (pulled) {
+      Object.entries(pulled.projects_map ?? {}).forEach(([ownerId, plist]) => {
+        if (!projects_map[ownerId]) {
+          projects_map[ownerId] = plist;
+          localStorage.setItem(projectsListKey(ownerId), JSON.stringify(plist));
+        }
+      });
+      Object.entries(pulled.workspaces ?? {}).forEach(([key, ws]) => {
+        if (!workspaces[key]) {
+          workspaces[key] = ws;
+          const [ownerId, projId] = key.split('::');
+          if (ownerId && projId) localStorage.setItem(projectWsKey(ownerId, projId), JSON.stringify(ws));
+        }
+      });
+    }
+    const pushed = await pushStateToSupabase(cfg, {
+      members: mergedMembers,
+      member_stats: mergedStats,
+      site_visits: mergedVisits,
+      projects_map,
+      workspaces,
+    });
     return pushed
-      ? { ok: true, message: `Synchronisé avec Supabase (${mergedMembers.length} membres).` }
+      ? { ok: true, message: `Synchronisé avec Supabase (${mergedMembers.length} membres, ${Object.keys(workspaces).length} projets).` }
       : { ok: false, message: 'Échec d’envoi vers Supabase (vérifiez URL, clé Anon et table SQL).' };
   };
 
