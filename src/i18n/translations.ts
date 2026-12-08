@@ -27,7 +27,7 @@ export const translations: Record<
   }
 > = {
   fr: {
-    appTitle: 'OpenTourismPMS',
+    appTitle: 'OpenTourismDMS',
     appSubtitle: 'PMS Open Source & Éducatif',
     roles: { student: 'Étudiant', teacher: 'Enseignant', admin: 'Admin' },
     modes: {
@@ -72,7 +72,7 @@ export const translations: Record<
     },
   },
   en: {
-    appTitle: 'OpenTourismPMS',
+    appTitle: 'OpenTourismDMS',
     appSubtitle: 'Open Source & Edu PMS',
     roles: { student: 'Student', teacher: 'Teacher', admin: 'Admin' },
     modes: {

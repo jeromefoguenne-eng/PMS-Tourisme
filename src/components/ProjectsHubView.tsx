@@ -174,7 +174,7 @@ export const ProjectsHubView: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-bold text-[#0891B2] flex items-center gap-2">
-                <BookOpen className="h-4 w-4" /> Parcours Rapide : Apprendre à utiliser OpenTourismPMS (5 étapes)
+                <BookOpen className="h-4 w-4" /> Parcours Rapide : Apprendre à utiliser OpenTourismDMS (5 étapes)
               </h2>
               <p className="text-xs text-slate-500">
                 Suivez ces étapes pour adapter entièrement l’application à votre entreprise ou office de tourisme.

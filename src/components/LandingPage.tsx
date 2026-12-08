@@ -28,7 +28,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
   const { setAuthModalOpen, currentMember, isAuthenticated, setLanguage, state, loginMember, registerMember } =
     usePms();
 
-  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismpms.jpg`;
+  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismdms.jpg`;
 
   // Inline auth state
   const [authTab, setAuthTab] = useState<'register' | 'login'>('register');
@@ -79,7 +79,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
       {/* Top Navbar (White dominant, clean logo without extra pill) */}
       <header className="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-30">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 h-24 sm:h-28">
-          <img src={logoUrl} alt="OpenTourismPMS" className="h-20 sm:h-24 w-auto object-contain" />
+          <img src={logoUrl} alt="OpenTourismDMS" className="h-20 sm:h-24 w-auto object-contain" />
 
           <div className="flex items-center gap-2.5">
             <button
@@ -224,7 +224,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
           <div className="border-b border-slate-200 px-6 py-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-extrabold text-slate-900">
-                Démarrez votre espace OpenTourismPMS gratuit
+                Démarrez votre espace OpenTourismDMS gratuit
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Créez votre compte entreprise en 30 secondes ou connectez-vous à vos projets sauvegardés.
@@ -418,7 +418,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onStartDem
 
       {/* Footer */}
       <footer className="mt-auto border-t border-slate-200 bg-white py-5 px-4 text-center text-xs text-slate-500">
-        OpenTourismPMS · Plateforme Tourisme, Loisirs & Formation
+        OpenTourismDMS · Plateforme Tourisme, Loisirs & Formation
       </footer>
     </div>
   );

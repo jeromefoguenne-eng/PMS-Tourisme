@@ -1051,7 +1051,7 @@ export const initialMembers: MemberAccount[] = [
     email: 'jeromefoguenne@gmail.com',
     password: '8886e7a7d8f89d76320dcb6ca60b1b9ad201ba1dfb188c39d17f2861eeddabb9',
     ownerName: 'Jérôme Foguenne (Admin)',
-    companyName: 'OpenTourismPMS Admin',
+    companyName: 'OpenTourismDMS Admin',
     companyType: 'agency',
     country: 'Global',
     role: 'admin',

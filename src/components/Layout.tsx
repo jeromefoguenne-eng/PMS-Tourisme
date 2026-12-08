@@ -73,7 +73,7 @@ export const Layout: React.FC<{
     }
   };
 
-  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismpms.jpg`;
+  const logoUrl = `${import.meta.env.BASE_URL}logo-opentourismdms.jpg`;
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col bg-white border-r border-slate-200 text-slate-800">
@@ -86,7 +86,7 @@ export const Layout: React.FC<{
       >
         <img
           src={logoUrl}
-          alt="OpenTourismPMS"
+          alt="OpenTourismDMS"
           className="w-full h-24 object-cover object-center scale-110"
         />
       </button>

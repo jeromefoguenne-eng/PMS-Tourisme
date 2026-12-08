@@ -88,7 +88,7 @@ export const AuthModal: React.FC = () => {
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-amber-400" />
             <div>
-              <h2 className="text-base font-bold">Espace Membre OpenTourismPMS</h2>
+              <h2 className="text-base font-bold">Espace Membre OpenTourismDMS</h2>
               <p className="text-xs text-teal-200">
                 {isAuthenticated
                   ? `Connecté : ${currentMember.companyName} (${currentMember.ownerName})`
@@ -343,15 +343,15 @@ export const AuthModal: React.FC = () => {
                 </div>
               </div>
 
-              {/* Charte OpenTourismPMS */}
+              {/* Charte OpenTourismDMS */}
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
                   <FileCheck2 className="h-4 w-4 text-amber-600" />
-                  Charte d’Utilisation & de Partage des Statistiques — OpenTourismPMS
+                  Charte d’Utilisation & de Partage des Statistiques — OpenTourismDMS
                 </div>
                 <div className="h-24 overflow-y-auto rounded-lg bg-white p-3 text-[11px] text-slate-700 leading-relaxed border border-amber-100 space-y-1.5">
                   <p>
-                    <strong>1. Accès libre et open-source :</strong> OpenTourismPMS est mis à disposition gratuitement
+                    <strong>1. Accès libre et open-source :</strong> OpenTourismDMS est mis à disposition gratuitement
                     pour les professionnels du tourisme, des loisirs et les établissements de formation.
                   </p>
                   <p>
@@ -363,7 +363,7 @@ export const AuthModal: React.FC = () => {
                   </p>
                   <p>
                     <strong>3. Finalité et confidentialité :</strong> Ces statistiques servent exclusivement au pilotage
-                    de la plateforme et à l’amélioration continue d’OpenTourismPMS. Le membre conserve l’entière
+                    de la plateforme et à l’amélioration continue d’OpenTourismDMS. Le membre conserve l’entière
                     propriété de ses fichiers clients et paramètres internes.
                   </p>
                 </div>
@@ -376,7 +376,7 @@ export const AuthModal: React.FC = () => {
                     required
                   />
                   <span>
-                    J’ai lu et j’accepte la Charte OpenTourismPMS, notamment le partage de mes statistiques
+                    J’ai lu et j’accepte la Charte OpenTourismDMS, notamment le partage de mes statistiques
                     d’utilisation (réservations, CA, ventes) avec le propriétaire du site.
                   </span>
                 </label>

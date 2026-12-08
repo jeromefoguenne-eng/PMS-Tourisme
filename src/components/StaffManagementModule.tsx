@@ -87,7 +87,7 @@ export const StaffManagementModule: React.FC = () => {
 
   const copyInviteText = (empName: string, empEmail: string, token: string) => {
     const link = buildInviteLink(empEmail, token);
-    const text = `Bonjour ${empName},\nVous êtes invité(e) à rejoindre "${state.organization.name}" sur OpenTourismPMS.\nCliquez sur ce lien pour définir votre mot de passe : ${link}\n(Code d'invitation : ${token})`;
+    const text = `Bonjour ${empName},\nVous êtes invité(e) à rejoindre "${state.organization.name}" sur OpenTourismDMS.\nCliquez sur ce lien pour définir votre mot de passe : ${link}\n(Code d'invitation : ${token})`;
     void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -157,9 +157,9 @@ export const StaffManagementModule: React.FC = () => {
                 </button>
                 <a
                   href={`mailto:${encodeURIComponent(lastInvite.email)}?subject=${encodeURIComponent(
-                    `Invitation OpenTourismPMS — ${state.organization.name}`
+                    `Invitation OpenTourismDMS — ${state.organization.name}`
                   )}&body=${encodeURIComponent(
-                    `Bonjour ${lastInvite.name},\n\nVous êtes invité(e) à rejoindre l'espace "${state.organization.name}" sur OpenTourismPMS.\n\nCliquez sur ce lien pour définir votre mot de passe et accéder à vos modules :\n${lastInvite.link}\n\nCode d'invitation : ${lastInvite.token}`
+                    `Bonjour ${lastInvite.name},\n\nVous êtes invité(e) à rejoindre l'espace "${state.organization.name}" sur OpenTourismDMS.\n\nCliquez sur ce lien pour définir votre mot de passe et accéder à vos modules :\n${lastInvite.link}\n\nCode d'invitation : ${lastInvite.token}`
                   )}`}
                   className="flex items-center gap-1 rounded-lg bg-[#0891B2] px-3 py-1.5 font-semibold text-white"
                 >

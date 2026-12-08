@@ -148,7 +148,7 @@ export const AdminPanelModule: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `opentourismpms-admin-stats-${state.clock.date}.csv`;
+    a.download = `opentourismdms-admin-stats-${state.clock.date}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -173,7 +173,7 @@ export const AdminPanelModule: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `opentourismpms-dataset-${state.clock.date}.json`;
+    a.download = `opentourismdms-dataset-${state.clock.date}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -327,7 +327,7 @@ export const AdminPanelModule: React.FC = () => {
               color="#0891B2"
             />
             <SimpleBarChart
-              title="Modules les plus utilisés sur OpenTourismPMS"
+              title="Modules les plus utilisés sur OpenTourismDMS"
               subtitle="Consultations par module (tous membres)"
               data={moduleUsageChart}
               color="#F97316"

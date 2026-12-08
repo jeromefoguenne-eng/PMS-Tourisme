@@ -193,7 +193,7 @@ export const HeroDashboardPreview: React.FC = () => {
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
           <span className="ml-2 text-[11px] font-bold text-slate-700">
-            OpenTourismPMS · Tableau de bord temps réel
+            OpenTourismDMS · Tableau de bord temps réel
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -482,7 +482,7 @@ export const TicketingCircuitsPreview: React.FC = () => {
               <p className="text-[11px] text-slate-500">{current.buyer}</p>
             </div>
             <div className="rounded-lg bg-white p-1.5 border border-slate-200 shadow-2xs shrink-0">
-              <QRCodeSVG value={`OPENTOURISMPMS:${current.code}`} size={54} />
+              <QRCodeSVG value={`OPENTOURISMDMS:${current.code}`} size={54} />
             </div>
           </div>
 

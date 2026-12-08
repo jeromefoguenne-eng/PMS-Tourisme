@@ -12,7 +12,7 @@ export const TourismInfoModule: React.FC = () => {
   const [generatedProgram, setGeneratedProgram] = useState(false);
 
   // Brochure Branding
-  const [brochureLogo, setBrochureLogo] = useState(`${import.meta.env.BASE_URL}logo-opentourismpms.jpg`);
+  const [brochureLogo, setBrochureLogo] = useState(`${import.meta.env.BASE_URL}logo-opentourismdms.jpg`);
   const [brochureSlogan, setBrochureSlogan] = useState('Votre guide officiel de découverte & d’expériences');
   const [brochureContact, setBrochureContact] = useState(
     `${state.organization.billing.address || state.organization.city} · ${state.organization.billing.phone || ''}`
