@@ -2,15 +2,15 @@ name: Keep Supabase Active
 
 on:
   schedule:
-    # Ping Supabase every 3 days at 08:00 UTC to prevent free-tier 7-day inactivity pause
-    - cron: '0 8 */3 * *'
+    # Ping + write heartbeat every 2 days at 08:00 UTC to prevent free-tier 7-day inactivity pause
+    - cron: '0 8 */2 * *'
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
+      - name: Ping & Write Heartbeat to Supabase
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
@@ -19,9 +19,19 @@ jobs:
             echo "Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY secret"
             exit 1
           fi
+          # 1. Read check on global_v1
           curl -fsS \
-            "${SUPABASE_URL%/}/rest/v1/opentourismpms_store?select=id,updated_at&limit=1" \
+            "${SUPABASE_URL%/}/rest/v1/opentourismpms_store?id=eq.global_v1&select=id,updated_at&limit=1" \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY"
           echo ""
-          echo "Supabase keep-alive ping succeeded."
+          # 2. Lightweight write heartbeat on separate row (never touches global_v1)
+          NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          curl -fsS -X POST \
+            "${SUPABASE_URL%/}/rest/v1/opentourismpms_store?on_conflict=id" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates,return=minimal" \
+            -d "{\"id\":\"keepalive_heartbeat\",\"updated_at\":\"${NOW_ISO}\"}"
+          echo "Supabase keep-alive read+write succeeded at ${NOW_ISO}."
